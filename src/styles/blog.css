@@ -8,6 +8,9 @@
   --color-rule: #282828;
   --color-border: #dfd9ce;
   --color-accent: #af3a03;
+  --color-draft-fg: #a34207;
+  --color-draft-border: rgba(175, 58, 3, 0.34);
+  --color-draft-bg: rgba(175, 58, 3, 0.065);
 
   /* Syntax highlighting — Warm Paper */
   --hl-comment: #7c6f64;
@@ -33,6 +36,9 @@
   --color-rule: #7c6f64;
   --color-border: #504945;
   --color-accent: #fe8019;
+  --color-draft-fg: #f09a3e;
+  --color-draft-border: rgba(240, 154, 62, 0.36);
+  --color-draft-bg: rgba(240, 154, 62, 0.09);
 
   /* Syntax highlighting — Gruvbox Dark Medium */
   --hl-comment: #928374;
@@ -527,6 +533,93 @@ button:focus-visible {
 .radar-page-visit {
   margin-top: 1.25rem;
   font-size: 14.5px;
+}
+
+.radar-related {
+  margin-top: 2rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.radar-related-kicker {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+  margin-bottom: 0.7rem;
+}
+
+.radar-related-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.markdown-body a.radar-related-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.markdown-body a.radar-related-card:hover {
+  border-color: var(--color-accent);
+}
+
+.radar-related-title {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-text);
+  transition: color 0.15s ease;
+}
+
+.markdown-body a.radar-related-card:hover .radar-related-title {
+  color: var(--color-accent);
+}
+
+.radar-related-date {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-faint);
+  white-space: nowrap;
+}
+
+.entry-status-row {
+  margin-bottom: 0.75rem;
+}
+
+.draft-badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.42rem;
+  border-radius: 3px;
+  border: 1px solid var(--color-draft-border);
+  background: var(--color-draft-bg);
+  color: var(--color-draft-fg);
+  white-space: nowrap;
+}
+
+.radar-related-title .draft-badge {
+  margin-left: 0.5rem;
+  vertical-align: 0.14em;
 }
 
 /* Entry Footer (Blog, Projects, Radar) */

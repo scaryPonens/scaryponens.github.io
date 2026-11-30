@@ -43,6 +43,9 @@ function BlogList() {
                   {blog.external_url && (
                     <span className="ext-arrow" aria-hidden="true">↗</span>
                   )}
+                  {blog.status === 'draft' && (
+                    <span className="draft-badge">DRAFT</span>
+                  )}
                 </span>
               </a>
             ))}

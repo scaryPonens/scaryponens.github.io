@@ -8,6 +8,9 @@
   --color-rule: #282828;
   --color-border: #dfd9ce;
   --color-accent: #af3a03;
+  --color-draft-fg: #a34207;
+  --color-draft-border: rgba(175, 58, 3, 0.34);
+  --color-draft-bg: rgba(175, 58, 3, 0.065);
 
   --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -24,6 +27,9 @@
   --color-rule: #7c6f64;
   --color-border: #504945;
   --color-accent: #fe8019;
+  --color-draft-fg: #f09a3e;
+  --color-draft-border: rgba(240, 154, 62, 0.36);
+  --color-draft-bg: rgba(240, 154, 62, 0.09);
 }
 
 * {

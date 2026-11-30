@@ -67,24 +67,32 @@ function Radar() {
         <div className="radar-list">
           {items.map((item) => {
             const isCopied = copiedSlug === item.slug
-            const isInternal = Boolean(item.url && item.url.startsWith('/'))
+            const isExternalUrl = Boolean(item.url && /^https?:\/\//i.test(item.url))
             return (
               <article key={item.slug} id={item.anchor} className="radar-item">
                 <div className="radar-item-header">
-                  {item.url ? (
-                    <a
-                      href={item.url}
-                      {...(!isInternal && { target: '_blank', rel: 'noopener noreferrer' })}
-                      className="radar-title"
-                    >
-                      {item.title}
-                      <span className="ext-arrow" aria-hidden="true">{isInternal ? '→' : '↗'}</span>
-                    </a>
-                  ) : (
-                    <h3 className="radar-title-plain">{item.title}</h3>
-                  )}
+                  <a
+                    href={item.permalink}
+                    className="radar-title"
+                  >
+                    {item.title}
+                    <span className="ext-arrow" aria-hidden="true">→</span>
+                  </a>
                   {item.source && (
-                    <span className="radar-source">{item.source}</span>
+                    isExternalUrl ? (
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="radar-source radar-source-link"
+                        aria-label={`Open ${item.title} on ${item.source} in a new tab`}
+                      >
+                        {item.source}
+                        <span className="ext-arrow" aria-hidden="true">↗</span>
+                      </a>
+                    ) : (
+                      <span className="radar-source">{item.source}</span>
+                    )
                   )}
                 </div>
 
