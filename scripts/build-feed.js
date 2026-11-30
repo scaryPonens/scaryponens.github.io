@@ -82,9 +82,15 @@ export async function buildFeed() {
         ? `${SITE_BASE}${item.url}`
         : item.url
       const sourceLinkHtml = resolvedUrl
-        ? `\n<p><a href="${escapeHtml(resolvedUrl)}">Link: ${escapeHtml(item.source || resolvedUrl)}</a></p>`
+        ? `\n<p><a href="${escapeHtml(resolvedUrl)}">Source: ${escapeHtml(item.source || resolvedUrl)}</a></p>`
         : ''
-      const contentHtml = `${item.bodyHtml}${sourceLinkHtml}`.trim()
+      const relatedNotesHtml = Array.isArray(item.related_notes) && item.related_notes.length > 0
+        ? `\n<p>Related Field Note${item.related_notes.length > 1 ? 's' : ''}: ${item.related_notes.map(n => {
+            const href = n.url.startsWith('/') ? `${SITE_BASE}${n.url}` : n.url
+            return `<a href="${escapeHtml(href)}">${escapeHtml(n.title)}</a>`
+          }).join(' · ')}</p>`
+        : ''
+      const contentHtml = `${item.bodyHtml}${sourceLinkHtml}${relatedNotesHtml}`.trim()
       const description = resolvedUrl
         ? `${item.excerpt}${item.excerpt ? ' — ' : ''}${resolvedUrl}`
         : (item.excerpt || item.title)

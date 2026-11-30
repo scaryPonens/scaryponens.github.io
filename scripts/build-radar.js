@@ -1,5 +1,5 @@
 import { readdir, readFile, mkdir, writeFile, rm } from 'fs/promises'
-import { join, basename, extname } from 'path'
+import { join, resolve, basename, extname, sep } from 'path'
 import { pathToFileURL } from 'url'
 import matter from 'gray-matter'
 import {
@@ -10,6 +10,7 @@ import {
   normalizeDate,
   stripHtml,
   copyFavicon,
+  copyAssets,
   getBlogCSS,
   googleFontsHeadHtml,
   themeInitScriptHtml,
@@ -17,10 +18,11 @@ import {
   themeToggleScriptHtml,
   entryFooterHtml
 } from './lib/content-utils.js'
+import { loadToolHoverAssets, injectToolHoverCards } from './build-thoughts.js'
 
-const radarDir = join(projectRoot, 'radar')
-const outputDir = join(projectRoot, 'dist', 'radar')
-const publicRadarDir = join(projectRoot, 'public', 'radar')
+const defaultRadarDir = join(projectRoot, 'radar')
+const defaultOutputDir = join(projectRoot, 'dist', 'radar')
+const defaultPublicRadarDir = join(projectRoot, 'public', 'radar')
 
 const marked = getMarked()
 
@@ -56,6 +58,21 @@ function normalizeBots(bots) {
     .filter(b => b.name && b.avatar)
 }
 
+function normalizeRelatedNotes(notes) {
+  if (!Array.isArray(notes)) return []
+  return notes
+    .filter(n => n && typeof n === 'object' && n.title && n.url)
+    .map(n => {
+      const date = normalizeDate(n.date)
+      return {
+        title: String(n.title).trim(),
+        url: String(n.url).trim(),
+        ...(date ? { date } : {})
+      }
+    })
+    .filter(n => n.title && n.url)
+}
+
 function deriveDateAndSlug(file, data) {
   const base = basename(file, '.md')
   let date = normalizeDate(data.date)
@@ -79,7 +96,7 @@ function deriveDateAndSlug(file, data) {
   return { date, slug }
 }
 
-function generateRadarPageHTML(item, css) {
+export function generateRadarPageHTML(item, css) {
   const canonicalUrl = `${SITE_BASE}${item.permalink}`
   const description = item.excerpt || item.title
 
@@ -120,6 +137,24 @@ ${bot.role ? `            <span class="radar-chip-role">${escapeHtml(bot.role)}<
       </div>\n`
     : ''
 
+  const relatedNotes = Array.isArray(item.related_notes) ? item.related_notes : []
+  const relatedHeading = relatedNotes.length === 1 ? 'Related Field Note' : 'Related Field Notes'
+  const relatedMarkup = relatedNotes.length > 0
+    ? `      <section class="radar-related" aria-label="${relatedHeading}">
+        <p class="radar-related-kicker">${relatedHeading}</p>
+        <div class="radar-related-list">
+${relatedNotes.map(note => {
+  const noteInternal = note.url.startsWith('/')
+  const noteAttrs = noteInternal ? '' : ' target="_blank" rel="noopener noreferrer"'
+  const noteArrow = noteInternal ? '→' : '↗'
+  return `          <a href="${escapeHtml(note.url)}"${noteAttrs} class="radar-related-card">
+            <span class="radar-related-title">${escapeHtml(note.title)}<span class="ext-arrow" aria-hidden="true">${noteArrow}</span></span>
+${note.date ? `            <time class="radar-related-date" datetime="${escapeHtml(note.date)}">${escapeHtml(note.date)}</time>\n` : ''}          </a>`
+}).join('\n')}
+        </div>
+      </section>\n`
+    : ''
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -157,7 +192,7 @@ ${themeInitScriptHtml()}
   <main class="markdown-body radar-page">
 ${standaloneTopbarHtml('/#' + item.anchor)}
     <article class="radar-page-entry">
-      <p class="radar-page-kicker">WORTH LOOKING AT</p>
+      <p class="radar-page-kicker">WORTH LOOKING AT · RADAR</p>
       <h1>${titleMarkup}</h1>
       <div class="radar-page-meta">
         ${metaMarkup}
@@ -166,7 +201,7 @@ ${standaloneTopbarHtml('/#' + item.anchor)}
 ${item.bodyHtml}
       </div>
 ${botsMarkup}      ${visitLinkMarkup}
-    </article>
+${relatedMarkup}    </article>
 ${entryFooterHtml()}
   </main>
 ${themeToggleScriptHtml()}
@@ -174,18 +209,22 @@ ${themeToggleScriptHtml()}
 </html>`
 }
 
-export async function parseRadar() {
-  let files = []
+export async function parseRadar({ radarDir = defaultRadarDir } = {}) {
+  let dirents = []
   try {
-    files = await readdir(radarDir)
+    dirents = await readdir(radarDir, { withFileTypes: true })
   } catch (error) {
     if (error.code === 'ENOENT') return []
     throw error
   }
 
-  const markdownFiles = files.filter(file => extname(file) === '.md').sort()
+  const markdownFiles = dirents
+    .filter(entry => entry.isFile() && extname(entry.name) === '.md')
+    .map(entry => entry.name)
+    .sort()
   const items = []
   const seenSlugs = new Set()
+  const resolvedRadarDir = resolve(radarDir)
 
   for (const file of markdownFiles) {
     const filePath = join(radarDir, file)
@@ -197,6 +236,16 @@ export async function parseRadar() {
       continue
     }
 
+    let customHtmlPath = null
+    if (data.custom_html) {
+      const customHtmlRel = String(data.custom_html).trim()
+      const candidatePath = resolve(resolvedRadarDir, customHtmlRel)
+      if (!candidatePath.startsWith(resolvedRadarDir + sep)) {
+        throw new Error(`custom_html must stay within radar/: ${customHtmlRel}`)
+      }
+      customHtmlPath = candidatePath
+    }
+
     const { date, slug: baseSlug } = deriveDateAndSlug(file, data)
     let slug = baseSlug
     if (seenSlugs.has(slug)) {
@@ -206,9 +255,14 @@ export async function parseRadar() {
 
     const title = data.title ? String(data.title).trim() : slug
     const url = data.url ? String(data.url).trim() : null
-    const source = data.source ? String(data.source).trim() : inferSource(url)
+    const rawSource = data.source ? String(data.source).trim() : null
+    if (rawSource && rawSource.toLowerCase() === 'field note') {
+      throw new Error(`Radar source in ${file} must be an external domain/source label, never "field note"`)
+    }
+    const source = rawSource || inferSource(url)
     const tags = normalizeTags(data.tags)
     const bots = normalizeBots(data.bots)
+    const related_notes = normalizeRelatedNotes(data.related_notes)
     const bodyHtml = content.trim() ? marked.parse(content.trim()) : ''
     const excerpt = stripHtml(bodyHtml)
 
@@ -223,6 +277,8 @@ export async function parseRadar() {
       source,
       tags,
       bots,
+      related_notes,
+      custom_html: customHtmlPath,
       bodyHtml,
       excerpt,
       permalink: `/radar/${slug}.html`
@@ -232,16 +288,31 @@ export async function parseRadar() {
   return items
 }
 
-export async function buildRadar() {
+export async function buildRadar({
+  radarDir = defaultRadarDir,
+  outputDir = defaultOutputDir,
+  publicRadarDir = defaultPublicRadarDir,
+  skipFavicon = false
+} = {}) {
   try {
-    await copyFavicon()
+    if (!skipFavicon) {
+      await copyFavicon()
+    }
     await rm(outputDir, { recursive: true, force: true })
     await rm(publicRadarDir, { recursive: true, force: true })
     await mkdir(outputDir, { recursive: true })
     await mkdir(publicRadarDir, { recursive: true })
 
-    const css = await getBlogCSS()
-    const parsed = await parseRadar()
+    const [css, toolHoverAssets] = await Promise.all([
+      getBlogCSS(),
+      loadToolHoverAssets()
+    ])
+
+    const assetsSourceDir = join(radarDir, 'assets')
+    await copyAssets(assetsSourceDir, join(outputDir, 'assets'))
+    await copyAssets(assetsSourceDir, join(publicRadarDir, 'assets'))
+
+    const parsed = await parseRadar({ radarDir })
     const published = []
 
     for (const item of parsed) {
@@ -256,8 +327,18 @@ export async function buildRadar() {
 
     const manifest = []
     for (const item of published) {
-      const html = generateRadarPageHTML(item, css)
       const outFile = `${item.slug}.html`
+      let html
+      if (item.custom_html) {
+        const rawCustomHtml = await readFile(item.custom_html, 'utf-8')
+        html = injectToolHoverCards(rawCustomHtml, toolHoverAssets)
+        console.log(`✓ Radar custom HTML: ${outFile}`)
+      } else {
+        const rawGeneratedHtml = generateRadarPageHTML(item, css)
+        html = injectToolHoverCards(rawGeneratedHtml, toolHoverAssets)
+        console.log(`✓ Radar generated: ${outFile}`)
+      }
+
       await writeFile(join(outputDir, outFile), html, 'utf-8')
       await writeFile(join(publicRadarDir, outFile), html, 'utf-8')
 
@@ -270,11 +351,11 @@ export async function buildRadar() {
         source: item.source,
         tags: item.tags,
         ...(item.bots.length > 0 && { bots: item.bots }),
+        ...(item.related_notes.length > 0 && { related_notes: item.related_notes }),
         bodyHtml: item.bodyHtml,
         excerpt: item.excerpt,
         permalink: item.permalink
       })
-      console.log(`✓ Radar: ${outFile}`)
     }
 
     const manifestJson = JSON.stringify(manifest, null, 2)

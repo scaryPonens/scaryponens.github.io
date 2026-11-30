@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZEZGNBEQJF"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-ZEZGNBEQJF');
+  </script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Software engineering was never about writing code itself — Reuben Peter-Paul</title>
+  <meta name="description" content="Kind of sums it up." />
+  <link rel="canonical" href="https://reubenpeterpaul.com/radar/coding-was-the-pickaxe.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Reuben Peter-Paul" />
+  <meta property="og:title" content="Software engineering was never about writing code itself" />
+  <meta property="og:description" content="Kind of sums it up." />
+  <meta property="og:url" content="https://reubenpeterpaul.com/radar/coding-was-the-pickaxe.html" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Software engineering was never about writing code itself" />
+  <meta name="twitter:description" content="Kind of sums it up." />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="RSS" />
+  <script>
+    (function() {
+      try {
+        var stored = localStorage.getItem('darkMode');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (stored === 'true' || (stored === null && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      --color-bg: #faf8f4;
+      --color-bg-secondary: #f1ede6;
+      --color-text: #1c1a17;
+      --color-text-secondary: #4a453e;
+      --color-text-faint: #787067;
+      --color-rule: #282828;
+      --color-border: #dfd9ce;
+      --color-accent: #af3a03;
+      --color-accent-soft: rgba(175, 58, 3, 0.08);
+
+      --ex-bg: #faf8f4;
+      --ex-surface: #f1ede6;
+      --ex-surface-raised: #ffffff;
+      --ex-text: #1c1a17;
+      --ex-muted: #4a453e;
+      --ex-faint: #787067;
+      --ex-rule: #282828;
+      --ex-border: #dfd9ce;
+
+      --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    }
+
+    :root.dark {
+      color-scheme: dark;
+      --color-bg: #282828;
+      --color-bg-secondary: #32302f;
+      --color-text: #ebdbb2;
+      --color-text-secondary: #d5c4a1;
+      --color-text-faint: #a89984;
+      --color-rule: #7c6f64;
+      --color-border: #504945;
+      --color-accent: #fe8019;
+      --color-accent-soft: rgba(254, 128, 25, 0.12);
+
+      --ex-bg: #282828;
+      --ex-surface: #32302f;
+      --ex-surface-raised: #1d2021;
+      --ex-text: #ebdbb2;
+      --ex-muted: #d5c4a1;
+      --ex-faint: #a89984;
+      --ex-rule: #7c6f64;
+      --ex-border: #504945;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .page {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 3rem 2rem 4.25rem;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+
+    /* Standalone Topbar */
+    .standalone-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      margin-bottom: 2.35rem;
+      border-bottom: 1px solid var(--color-rule);
+    }
+
+    .standalone-back {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--color-text);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .standalone-back:hover {
+      color: var(--color-accent);
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--color-text-secondary);
+      background: transparent;
+      border: 1px solid var(--color-border);
+      border-radius: 2px;
+      padding: 0.28rem 0.6rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+
+    /* Radar Header */
+    .radar-kicker {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--color-text-faint);
+      margin-bottom: 0.65rem;
+    }
+
+    .radar-hero-title {
+      font-family: var(--font-serif);
+      font-variation-settings: "opsz" 60;
+      font-size: clamp(1.95rem, 4.9vw, 2.55rem);
+      font-weight: 400;
+      line-height: 1.12;
+      letter-spacing: -0.024em;
+      color: var(--color-text);
+      margin-bottom: 1rem;
+    }
+
+    .radar-meta-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-text-faint);
+      padding-bottom: 1.3rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .meta-sep {
+      opacity: 0.65;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      padding: 0.08rem 0.45rem;
+      border: 1px solid var(--color-border);
+      border-radius: 3px;
+      background: var(--color-bg-secondary);
+      color: var(--color-text-secondary);
+      font-size: 11px;
+    }
+
+    /* Verbatim Note Callout */
+    .radar-verbatim {
+      margin: 1.5rem 0 1.75rem;
+      padding: 1rem 1.2rem;
+      background: var(--color-bg-secondary);
+      border: 1px solid var(--color-border);
+      border-left: 3px solid var(--color-accent);
+      border-radius: 4px;
+    }
+
+    .radar-verbatim-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-text-faint);
+      margin-bottom: 0.35rem;
+    }
+
+    .radar-verbatim p {
+      font-family: var(--font-serif);
+      font-variation-settings: "opsz" 24;
+      font-size: 21px;
+      line-height: 1.42;
+      color: var(--color-text);
+      margin: 0;
+    }
+
+    /* Curated Link & Context Card */
+    .link-dossier {
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      background: var(--ex-surface-raised);
+      overflow: hidden;
+    }
+
+    .dossier-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      padding: 0.78rem 1.05rem;
+      background: var(--color-bg-secondary);
+      border-bottom: 1px solid var(--color-border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .dossier-kind {
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--color-text);
+      font-weight: 500;
+    }
+
+    .dossier-host {
+      color: var(--color-text-faint);
+    }
+
+    .dossier-body {
+      padding: 1.15rem 1.15rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .dossier-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .dossier-field {
+      padding: 0.65rem 0.8rem;
+      background: var(--color-bg-secondary);
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
+    }
+
+    .dossier-field-full {
+      grid-column: 1 / -1;
+    }
+
+    .field-key {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--color-text-faint);
+      margin-bottom: 0.25rem;
+    }
+
+    .field-val {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--color-text);
+      word-break: break-all;
+    }
+
+    .dossier-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+      padding-top: 0.2rem;
+    }
+
+    .cta-primary {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 0.55rem 1rem;
+      border-radius: 4px;
+      background: var(--color-text);
+      color: var(--color-bg);
+      border: 1px solid var(--color-text);
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .cta-primary:hover {
+      background: var(--color-accent);
+      border-color: var(--color-accent);
+      color: #faf8f4;
+    }
+
+    .cta-secondary {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 0.55rem 0.85rem;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      border: 1px solid var(--color-border);
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .cta-secondary:hover,
+    .cta-secondary.is-copied {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+
+    /* Entry Footer */
+    .entry-footer {
+      margin-top: 2.75rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid var(--color-rule);
+      font-size: 14px;
+      color: var(--color-text-secondary);
+    }
+
+    .entry-footer p {
+      margin-bottom: 0.6rem;
+      font-size: 14px;
+    }
+
+    .entry-footer a {
+      color: var(--color-text);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+      text-decoration-color: var(--color-border);
+      transition: color 0.15s ease, text-decoration-color 0.15s ease;
+    }
+
+    .entry-footer a:hover {
+      color: var(--color-accent);
+      text-decoration-color: var(--color-accent);
+    }
+
+    .entry-footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.55rem;
+      font-size: 13px;
+      color: var(--color-text-faint);
+    }
+
+    .entry-footer-sep {
+      opacity: 0.6;
+    }
+
+    @media (max-width: 640px) {
+      .page {
+        padding: 2rem 1.25rem 3rem;
+      }
+      .dossier-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <nav class="standalone-topbar" aria-label="Site navigation">
+      <a href="/#radar-coding-was-the-pickaxe" class="standalone-back">← Reuben Peter-Paul</a>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">
+        <span aria-hidden="true">◐</span>
+        <span>Theme</span>
+      </button>
+    </nav>
+
+    <article>
+      <p class="radar-kicker">WORTH LOOKING AT · RADAR</p>
+      <h1 class="radar-hero-title">Software engineering was never about writing code itself</h1>
+
+      <div class="radar-meta-list">
+        <time datetime="2026-11-22">2026-11-22</time>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span>instagram.com</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span class="tag-pill">engineering</span>
+      </div>
+
+      <blockquote class="radar-verbatim">
+        <div class="radar-verbatim-label">Note · 2026-11-22</div>
+        <p>Kind of sums it up.</p>
+      </blockquote>
+
+      <section class="link-dossier" aria-labelledby="dossier-heading">
+        <div class="dossier-head">
+          <span id="dossier-heading" class="dossier-kind">Curated External Link</span>
+          <span class="dossier-host">instagram.com · /p/DgC06aeAHda/</span>
+        </div>
+
+        <div class="dossier-body">
+          <div class="dossier-grid">
+            <div class="dossier-field dossier-field-full">
+              <div class="field-key">External Destination</div>
+              <div class="field-val">https://www.instagram.com/p/DgC06aeAHda/</div>
+            </div>
+            <div class="dossier-field">
+              <div class="field-key">Source &amp; Format</div>
+              <div class="field-val">instagram.com · post DgC06aeAHda</div>
+            </div>
+            <div class="dossier-field">
+              <div class="field-key">Radar Permalink</div>
+              <div class="field-val">/radar/coding-was-the-pickaxe.html</div>
+            </div>
+          </div>
+
+          <div class="dossier-actions">
+            <a
+              href="https://www.instagram.com/p/DgC06aeAHda/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="cta-primary"
+            >
+              <span>Open post on instagram.com</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <button type="button" id="copy-permalink" class="cta-secondary">Copy radar permalink</button>
+          </div>
+        </div>
+      </section>
+    </article>
+
+    <footer class="entry-footer">
+      <p>
+        Have a note or counterpoint? Reply on <a href="https://www.linkedin.com/in/reubenpeterpaul/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        or by <a href="mailto:reuben.peterpaul@protonmail.com">email</a>.
+      </p>
+      <div class="entry-footer-links">
+        <a href="/feed.xml">RSS</a>
+        <span class="entry-footer-sep" aria-hidden="true">·</span>
+        <a href="https://github.com/scaryponens" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <span class="entry-footer-sep" aria-hidden="true">·</span>
+        <a href="https://www.linkedin.com/in/reubenpeterpaul/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <span class="entry-footer-sep" aria-hidden="true">·</span>
+        <a href="mailto:reuben.peterpaul@protonmail.com">Email</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function() {
+      var btn = document.getElementById('theme-toggle');
+      if (btn) {
+        function syncLabel() {
+          var isDark = document.documentElement.classList.contains('dark');
+          btn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+          btn.setAttribute('title', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+        }
+        syncLabel();
+        btn.addEventListener('click', function() {
+          var isDark = document.documentElement.classList.toggle('dark');
+          try { localStorage.setItem('darkMode', isDark ? 'true' : 'false'); } catch (e) {}
+          syncLabel();
+        });
+      }
+
+      var copyBtn = document.getElementById('copy-permalink');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function() {
+          var url = window.location.origin + '/radar/coding-was-the-pickaxe.html';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url);
+          }
+          copyBtn.textContent = 'Copied';
+          copyBtn.classList.add('is-copied');
+          setTimeout(function() {
+            copyBtn.textContent = 'Copy radar permalink';
+            copyBtn.classList.remove('is-copied');
+          }, 1800);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

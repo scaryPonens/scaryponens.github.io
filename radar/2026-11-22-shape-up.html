@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZEZGNBEQJF"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-ZEZGNBEQJF');
+  </script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shape Up — Reuben Peter-Paul</title>
+  <meta name="description" content="This book basically covers what I've been trying to develop into a practice." />
+  <link rel="canonical" href="https://reubenpeterpaul.com/radar/shape-up.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Reuben Peter-Paul" />
+  <meta property="og:title" content="Shape Up" />
+  <meta property="og:description" content="This book basically covers what I've been trying to develop into a practice." />
+  <meta property="og:url" content="https://reubenpeterpaul.com/radar/shape-up.html" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Shape Up" />
+  <meta name="twitter:description" content="This book basically covers what I've been trying to develop into a practice." />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="RSS" />
+  <script>
+    (function() {
+      try {
+        var stored = localStorage.getItem('darkMode');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (stored === 'true' || (stored === null && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      --color-bg: #faf8f4;
+      --color-bg-secondary: #f1ede6;
+      --color-text: #1c1a17;
+      --color-text-secondary: #4a453e;
+      --color-text-faint: #787067;
+      --color-rule: #282828;
+      --color-border: #dfd9ce;
+      --color-accent: #af3a03;
+      --color-accent-soft: rgba(175, 58, 3, 0.08);
+      --color-sweet: #5a630a;
+      --color-sweet-bg: rgba(121, 116, 14, 0.11);
+
+      --ex-bg: #faf8f4;
+      --ex-surface: #f1ede6;
+      --ex-surface-raised: #ffffff;
+      --ex-text: #1c1a17;
+      --ex-muted: #4a453e;
+      --ex-faint: #787067;
+      --ex-rule: #282828;
+      --ex-border: #dfd9ce;
+
+      --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    }
+
+    :root.dark {
+      color-scheme: dark;
+      --color-bg: #282828;
+      --color-bg-secondary: #32302f;
+      --color-text: #ebdbb2;
+      --color-text-secondary: #d5c4a1;
+      --color-text-faint: #a89984;
+      --color-rule: #7c6f64;
+      --color-border: #504945;
+      --color-accent: #fe8019;
+      --color-accent-soft: rgba(254, 128, 25, 0.12);
+      --color-sweet: #b8bb26;
+      --color-sweet-bg: rgba(184, 187, 38, 0.13);
+
+      --ex-bg: #282828;
+      --ex-surface: #32302f;
+      --ex-surface-raised: #1d2021;
+      --ex-text: #ebdbb2;
+      --ex-muted: #d5c4a1;
+      --ex-faint: #a89984;
+      --ex-rule: #7c6f64;
+      --ex-border: #504945;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .page {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 3rem 2rem 4.25rem;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+
+    /* Standalone Topbar */
+    .standalone-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      margin-bottom: 2.35rem;
+      border-bottom: 1px solid var(--color-rule);
+    }
+
+    .standalone-back {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--color-text);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .standalone-back:hover {
+      color: var(--color-accent);
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--color-text-secondary);
+      background: transparent;
+      border: 1px solid var(--color-border);
+      border-radius: 2px;
+      padding: 0.28rem 0.6rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+
+    /* Radar Header */
+    .radar-kicker {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--color-text-faint);
+      margin-bottom: 0.65rem;
+    }
+
+    .radar-hero-title {
+      font-family: var(--font-serif);
+      font-variation-settings: "opsz" 60;
+      font-size: clamp(2.2rem, 5.5vw, 2.95rem);
+      font-weight: 400;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--color-text);
+      margin-bottom: 0.35rem;
+    }
+
+    .book-byline {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--color-text-secondary);
+      margin-bottom: 0.9rem;
+    }
+
+    .radar-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      padding-bottom: 1.35rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .radar-meta-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-text-faint);
+    }
+
+    .meta-sep {
+      opacity: 0.65;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      padding: 0.08rem 0.45rem;
+      border: 1px solid var(--color-border);
+      border-radius: 3px;
+      background: var(--color-bg-secondary);
+      color: var(--color-text-secondary);
+      font-size: 11px;
+    }
+
+    .radar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .cta-primary {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 0.42rem 0.8rem;
+      border-radius: 4px;
+      background: var(--color-text);
+      color: var(--color-bg);
+      border: 1px solid var(--color-text);
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .cta-primary:hover {
+      background: var(--color-accent);
+      border-color: var(--color-accent);
+      color: #faf8f4;
+    }
+
+    .cta-secondary {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 0.42rem 0.7rem;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      border: 1px solid var(--color-border);
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .cta-secondary:hover,
+    .cta-secondary.is-copied {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+
+    /* Verbatim Note Callout */
+    .radar-verbatim {
+      margin: 1.5rem 0 1.85rem;
+      padding: 1rem 1.2rem;
+      background: var(--color-bg-secondary);
+      border: 1px solid var(--color-border);
+      border-left: 3px solid var(--color-accent);
+      border-radius: 4px;
+    }
+
+    .radar-verbatim-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-text-faint);
+      margin-bottom: 0.4rem;
+    }
+
+    .radar-verbatim p {
+      font-family: var(--font-serif);
+      font-variation-settings: "opsz" 24;
+      font-size: 20px;
+      line-height: 1.45;
+      color: var(--color-text);
+      margin: 0;
+    }
+
+    /* 5-Ingredient Pitch Anatomy Specimen */
+    .radar-specimen {
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      background: var(--ex-surface-raised);
+      overflow: hidden;
+    }
+
+    .specimen-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      padding: 0.8rem 1.05rem;
+      background: var(--color-bg-secondary);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .specimen-title {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--color-text);
+    }
+
+    .specimen-ref {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-text-faint);
+    }
+
+    /* 5 Ingredient Tabs */
+    .ingredient-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-bg);
+    }
+
+    .ing-tab {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-right: 1px solid var(--color-border);
+      padding: 0.72rem 0.65rem;
+      text-align: left;
+      cursor: pointer;
+      color: var(--color-text-secondary);
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .ing-tab:last-child {
+      border-right: 0;
+    }
+
+    .ing-tab:hover {
+      background: var(--color-bg-secondary);
+      color: var(--color-text);
+    }
+
+    .ing-tab.is-active {
+      background: var(--color-text);
+      color: var(--color-bg);
+    }
+
+    .ing-num {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      opacity: 0.72;
+      margin-bottom: 2px;
+    }
+
+    .ing-lbl {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    /* Ingredient Detail Card */
+    .ing-detail {
+      padding: 1.15rem 1.15rem 1.05rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .ing-detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.4rem 1rem;
+      padding-bottom: 0.7rem;
+      margin-bottom: 0.85rem;
+      border-bottom: 1px dashed var(--color-border);
+    }
+
+    .ing-detail-title {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--color-text);
+      line-height: 1.25;
+    }
+
+    .ing-detail-chapter {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-text-faint);
+    }
+
+    .ing-cols {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+
+    .ing-col {
+      padding: 0.75rem 0.85rem;
+      background: var(--color-bg-secondary);
+      border: 1px solid var(--color-border);
+      border-radius: 5px;
+    }
+
+    .ing-col-key {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--color-text-faint);
+      margin-bottom: 0.32rem;
+    }
+
+    .ing-col-val {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--color-text-secondary);
+    }
+
+    .ing-col-val strong {
+      color: var(--color-text);
+      font-weight: 600;
+    }
+
+    /* Altitude Comparison Strip (Breadboarding vs Concrete Tasks) */
+    .altitude-band {
+      padding: 1rem 1.15rem 1.1rem;
+      background: var(--color-bg);
+    }
+
+    .altitude-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .altitude-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--color-text-faint);
+    }
+
+    .alt-seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .alt-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 0.25rem 0.58rem;
+      border-radius: 3px;
+      border: 1px solid var(--color-border);
+      background: transparent;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .alt-btn:hover {
+      border-color: var(--color-text);
+      color: var(--color-text);
+    }
+
+    .alt-btn.is-active {
+      background: var(--color-text);
+      color: var(--color-bg);
+      border-color: var(--color-text);
+    }
+
+    .alt-readout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 0.85rem;
+      padding: 0.85rem 0.95rem;
+      border: 1px solid var(--color-border);
+      border-radius: 5px;
+      background: var(--color-bg-secondary);
+    }
+
+    .alt-readout.is-sweet {
+      border-color: var(--color-sweet);
+      background: var(--color-sweet-bg);
+    }
+
+    .alt-artifact-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--color-text-faint);
+      margin-bottom: 0.28rem;
+    }
+
+    .alt-artifact-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--color-text);
+    }
+
+    .alt-effect-text {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--color-text-secondary);
+    }
+
+    .alt-effect-text strong {
+      color: var(--color-text);
+      font-weight: 600;
+    }
+
+    /* Related Field Note */
+    .related-section {
+      margin-top: 2.2rem;
+    }
+
+    .related-kicker {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--color-text-faint);
+      margin-bottom: 0.65rem;
+    }
+
+    .related-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.4rem 1rem;
+      padding: 0.95rem 1.1rem;
+      background: var(--color-bg-secondary);
+      border: 1px solid var(--color-border);
+      border-radius: 5px;
+      text-decoration: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .related-card:hover {
+      border-color: var(--color-accent);
+    }
+
+    .related-card-main {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .related-card-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--color-text-faint);
+    }
+
+    .related-card-title {
+      font-family: var(--font-serif);
+      font-variation-settings: "opsz" 24;
+      font-size: 19px;
+      font-weight: 500;
+      line-height: 1.3;
+      color: var(--color-text);
+      transition: color 0.15s ease;
+    }
+
+    .related-card:hover .related-card-title {
+      color: var(--color-accent);
+    }
+
+    .related-card-date {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-text-faint);
+      white-space: nowrap;
+    }
+
+    /* Entry Footer */
+    .entry-footer {
+      margin-top: 2.75rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid var(--color-rule);
+      font-size: 14px;
+      color: var(--color-text-secondary);
+    }
+
+    .entry-footer p {
+      margin-bottom: 0.6rem;
+      font-size: 14px;
+    }
+
+    .entry-footer a {
+      color: var(--color-text);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+      text-decoration-color: var(--color-border);
+      transition: color 0.15s ease, text-decoration-color 0.15s ease;
+    }
+
+    .entry-footer a:hover {
+      color: var(--color-accent);
+      text-decoration-color: var(--color-accent);
+    }
+
+    .entry-footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.55rem;
+      font-size: 13px;
+      color: var(--color-text-faint);
+    }
+
+    .entry-footer-sep {
+      opacity: 0.6;
+    }
+
+    @media (max-width: 640px) {
+      .page {
+        padding: 2rem 1.25rem 3rem;
+      }
+      .ingredient-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .ing-tab {
+        border-bottom: 1px solid var(--color-border);
+      }
+      .ing-tab:nth-child(2n) {
+        border-right: 0;
+      }
+      .ing-tab:last-child {
+        grid-column: span 2;
+        border-bottom: 0;
+        border-right: 0;
+      }
+      .ing-cols,
+      .alt-readout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <nav class="standalone-topbar" aria-label="Site navigation">
+      <a href="/#radar-shape-up" class="standalone-back">← Reuben Peter-Paul</a>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">
+        <span aria-hidden="true">◐</span>
+        <span>Theme</span>
+      </button>
+    </nav>
+
+    <article>
+      <p class="radar-kicker">WORTH LOOKING AT · RADAR</p>
+      <h1 class="radar-hero-title">Shape Up</h1>
+      <p class="book-byline">Ryan Singer · Basecamp · Stop Running in Circles and Ship Work that Matters (free online book)</p>
+
+      <div class="radar-meta-bar">
+        <div class="radar-meta-list">
+          <time datetime="2026-11-22">2026-11-22</time>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span>basecamp.com/shapeup</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="tag-pill">shaping</span>
+        </div>
+        <div class="radar-actions">
+          <a
+            href="https://basecamp.com/shapeup"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="cta-primary"
+          >
+            <span>Read book on basecamp.com</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          <button type="button" id="copy-permalink" class="cta-secondary">Copy link</button>
+        </div>
+      </div>
+
+      <blockquote class="radar-verbatim">
+        <div class="radar-verbatim-label">Note · 2026-11-22</div>
+        <p>This book basically covers what I've been trying to develop into a practice.</p>
+      </blockquote>
+
+      <section class="radar-specimen" aria-labelledby="pitch-anatomy-heading">
+        <div class="specimen-header">
+          <span id="pitch-anatomy-heading" class="specimen-title">5-Ingredient Pitch Anatomy</span>
+          <span class="specimen-ref">Shape Up · Part 1 (Ch. 2–6)</span>
+        </div>
+
+        <div class="ingredient-strip" role="tablist" aria-label="Five ingredients of a Shape Up pitch">
+          <button type="button" role="tab" aria-selected="true" class="ing-tab is-active" data-ing="problem">
+            <span class="ing-num">01</span>
+            <span class="ing-lbl">Problem</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="ing-tab" data-ing="appetite">
+            <span class="ing-num">02</span>
+            <span class="ing-lbl">Appetite</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="ing-tab" data-ing="solution">
+            <span class="ing-num">03</span>
+            <span class="ing-lbl">Solution</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="ing-tab" data-ing="holes">
+            <span class="ing-num">04</span>
+            <span class="ing-lbl">Rabbit Holes</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="ing-tab" data-ing="nogos">
+            <span class="ing-num">05</span>
+            <span class="ing-lbl">No-Gos</span>
+          </button>
+        </div>
+
+        <div class="ing-detail" aria-live="polite">
+          <div class="ing-detail-head">
+            <h2 class="ing-detail-title" id="ing-title">01 · Problem — Specific baseline story</h2>
+            <span class="ing-detail-chapter" id="ing-chapter">Chapter 3 &amp; Chapter 6</span>
+          </div>
+          <div class="ing-cols">
+            <div class="ing-col">
+              <div class="ing-col-key">What it states</div>
+              <div class="ing-col-val" id="ing-what"><strong>One concrete failing story</strong> establishing why the current baseline breaks down and who hits that friction.</div>
+            </div>
+            <div class="ing-col">
+              <div class="ing-col-key">Shaping discipline</div>
+              <div class="ing-col-val" id="ing-how">Narrows a broad request ("redesign the calendar") down to a single specific case ("see empty spaces without scrolling every day").</div>
+            </div>
+            <div class="ing-col">
+              <div class="ing-col-key">Trap prevented</div>
+              <div class="ing-col-val" id="ing-trap">Solution-first grab-bags with no shared baseline to judge whether a simpler design solves the real pain.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="altitude-band">
+          <div class="altitude-top">
+            <span class="altitude-kicker">Shaping Altitude · Chapter 2 (Properties of Shaped Work)</span>
+            <div class="alt-seg" role="tablist" aria-label="Shaping altitude comparison">
+              <button type="button" role="tab" aria-selected="false" class="alt-btn" data-alt="abstract">Too abstract</button>
+              <button type="button" role="tab" aria-selected="true" class="alt-btn is-active" data-alt="shaped">Breadboard / Fat-marker</button>
+              <button type="button" role="tab" aria-selected="false" class="alt-btn" data-alt="concrete">Concrete tasks</button>
+            </div>
+          </div>
+
+          <div class="alt-readout is-sweet" id="alt-box" aria-live="polite">
+            <div>
+              <div class="alt-artifact-label" id="alt-art-label">Artifact · Rough, Solved &amp; Bounded</div>
+              <div class="alt-artifact-text" id="alt-art-text">Places, affordances &amp; connection lines (breadboard) or thick fat-marker boxes—zero pixel mockups or ticket lists.</div>
+            </div>
+            <div>
+              <div class="alt-artifact-label">Betting &amp; Builder Effect</div>
+              <div class="alt-effect-text" id="alt-eff-text"><strong>Clear direction + builder latitude:</strong> solved enough to bet fixed time safely, loose enough for designers and engineers to own concrete details.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="related-section" aria-labelledby="related-heading">
+        <p id="related-heading" class="related-kicker">Related Field Note</p>
+        <a href="/blog/20261124-shape-pitch.html" class="related-card">
+          <div class="related-card-main">
+            <span class="related-card-eyebrow">02 / Field Notes</span>
+            <span class="related-card-title">Plans assume you're building. Pitches test if you should. <span aria-hidden="true">→</span></span>
+          </div>
+          <time class="related-card-date" datetime="2026-11-24">2026-11-24</time>
+        </a>
+      </section>
+    </article>
+
+    <footer class="entry-footer">
+      <p>
+        Have a note or counterpoint? Reply on <a href="https://www.linkedin.com/in/reubenpeterpaul/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        or by <a href="mailto:reuben.peterpaul@protonmail.com">email</a>.
+      </p>
+      <div class="entry-footer-links">
+        <a href="/feed.xml">RSS</a>
+        <span class="entry-footer-sep" aria-hidden="true">·</span>
+        <a href="https://github.com/scaryponens" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <span class="entry-footer-sep" aria-hidden="true">·</span>
+        <a href="https://www.linkedin.com/in/reubenpeterpaul/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <span class="entry-footer-sep" aria-hidden="true">·</span>
+        <a href="mailto:reuben.peterpaul@protonmail.com">Email</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function() {
+      var btn = document.getElementById('theme-toggle');
+      if (btn) {
+        function syncLabel() {
+          var isDark = document.documentElement.classList.contains('dark');
+          btn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+          btn.setAttribute('title', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+        }
+        syncLabel();
+        btn.addEventListener('click', function() {
+          var isDark = document.documentElement.classList.toggle('dark');
+          try { localStorage.setItem('darkMode', isDark ? 'true' : 'false'); } catch (e) {}
+          syncLabel();
+        });
+      }
+
+      var copyBtn = document.getElementById('copy-permalink');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function() {
+          var url = window.location.origin + '/radar/shape-up.html';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url);
+          }
+          copyBtn.textContent = 'Copied';
+          copyBtn.classList.add('is-copied');
+          setTimeout(function() {
+            copyBtn.textContent = 'Copy link';
+            copyBtn.classList.remove('is-copied');
+          }, 1800);
+        });
+      }
+
+      var INGREDIENTS = {
+        problem: {
+          title: '01 · Problem — Specific baseline story',
+          chapter: 'Chapter 3 & Chapter 6',
+          what: '<strong>One concrete failing story</strong> establishing why the current baseline breaks down and who hits that friction.',
+          how: 'Narrows a broad request ("redesign the calendar") down to a single specific case ("see empty spaces without scrolling every day").',
+          trap: 'Solution-first grab-bags with no shared baseline to judge whether a simpler design solves the real pain.'
+        },
+        appetite: {
+          title: '02 · Appetite — Fixed time budget, variable scope',
+          chapter: 'Chapter 3 & Chapter 6',
+          what: '<strong>How much time the problem is worth</strong> (small batch: 1–2 weeks; big batch: 6 weeks)—set as a creative constraint, not an estimate.',
+          how: 'Starts with the calendar ceiling and shapes a solution that fits inside it rather than pricing a wish list.',
+          trap: 'Open-ended estimates where scope expands mid-cycle because no ceiling was agreed up front.'
+        },
+        solution: {
+          title: '03 · Solution — Breadboards & fat-marker elements',
+          chapter: 'Chapter 4 & Chapter 6',
+          what: '<strong>Core components and how they connect</strong>—sketched at breadboard or fat-marker altitude so the mechanism is legible at a glance.',
+          how: 'Shows places, affordances, and wiring (or system boundaries and invariants) without specifying visual polish or file paths.',
+          trap: 'High-fidelity wireframes or pre-cut ticket lists that box builders in before encountering the real code.'
+        },
+        holes: {
+          title: '04 · Rabbit Holes — De-risked unknowns',
+          chapter: 'Chapter 5 & Chapter 6',
+          what: '<strong>Specific technical unknowns, edge cases, or coupling traps</strong> examined and patched before the pitch goes to the betting table.',
+          how: 'Walks through the solution in slow motion, verifies tricky dependencies, and calls out explicit design patches or cut corners.',
+          trap: 'Hidden tail-risk dependencies discovered in week four of a fixed cycle when it is too late to pivot cleanly.'
+        },
+        nogos: {
+          title: '05 · No-Gos — Explicit out-of-bounds lines',
+          chapter: 'Chapter 5 & Chapter 6',
+          what: '<strong>Adjacent features, cases, or platforms</strong> deliberately excluded from this bet to protect the fixed appetite.',
+          how: 'Names what the team will not build right up front so scope hammering stays anchored to the core problem.',
+          trap: 'Silent scope creep into "while we are in there" additions that blow past the cycle deadline.'
+        }
+      };
+
+      var ALTITUDES = {
+        abstract: {
+          sweet: false,
+          label: 'Artifact · Unshaped Words Only',
+          art: '"Add a calendar view" / "Refactor notifications v2" — slogan-level goal with no mechanism or boundaries.',
+          eff: '<strong>Too abstract:</strong> nobody knows what it entails, unknowns hide until mid-build, and a betting table cannot judge risk.'
+        },
+        shaped: {
+          sweet: true,
+          label: 'Artifact · Rough, Solved & Bounded',
+          art: 'Places, affordances & connection lines (breadboard) or thick fat-marker boxes—zero pixel mockups or ticket lists.',
+          eff: '<strong>Clear direction + builder latitude:</strong> solved enough to bet fixed time safely, loose enough for designers and engineers to own concrete details.'
+        },
+        concrete: {
+          sweet: false,
+          label: 'Artifact · Wireframes & Pre-Cut Task Lists',
+          art: 'High-fidelity UI specs, exact schemas, and pre-assigned sub-tasks written before real implementation begins.',
+          eff: '<strong>Too concrete:</strong> locks in premature guesses made away from the codebase and leaves zero room to adapt scope.'
+        }
+      };
+
+      var ingTabs = Array.prototype.slice.call(document.querySelectorAll('.ing-tab'));
+      ingTabs.forEach(function(tab) {
+        tab.addEventListener('click', function() {
+          var key = tab.getAttribute('data-ing');
+          var d = INGREDIENTS[key] || INGREDIENTS.problem;
+          ingTabs.forEach(function(t) {
+            var active = t === tab;
+            t.classList.toggle('is-active', active);
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          document.getElementById('ing-title').textContent = d.title;
+          document.getElementById('ing-chapter').textContent = d.chapter;
+          document.getElementById('ing-what').innerHTML = d.what;
+          document.getElementById('ing-how').innerHTML = d.how;
+          document.getElementById('ing-trap').innerHTML = d.trap;
+        });
+      });
+
+      var altBtns = Array.prototype.slice.call(document.querySelectorAll('.alt-btn'));
+      var altBox = document.getElementById('alt-box');
+      altBtns.forEach(function(b) {
+        b.addEventListener('click', function() {
+          var key = b.getAttribute('data-alt');
+          var d = ALTITUDES[key] || ALTITUDES.shaped;
+          altBtns.forEach(function(x) {
+            var active = x === b;
+            x.classList.toggle('is-active', active);
+            x.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          altBox.classList.toggle('is-sweet', d.sweet);
+          document.getElementById('alt-art-label').textContent = d.label;
+          document.getElementById('alt-art-text').textContent = d.art;
+          document.getElementById('alt-eff-text').innerHTML = d.eff;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

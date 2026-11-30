@@ -11,6 +11,8 @@
     '.quiz-q',
     '.quiz-explain',
     '.companion-note',
+    '.radar-verbatim',
+    '.radar-specimen',
     '.markdown-body p',
     '.markdown-body li'
   ].join(', ');

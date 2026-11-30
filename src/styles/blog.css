@@ -529,6 +529,67 @@ button:focus-visible {
   font-size: 14.5px;
 }
 
+.radar-related {
+  margin-top: 2rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.radar-related-kicker {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+  margin-bottom: 0.7rem;
+}
+
+.radar-related-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.markdown-body a.radar-related-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.markdown-body a.radar-related-card:hover {
+  border-color: var(--color-accent);
+}
+
+.radar-related-title {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-text);
+  transition: color 0.15s ease;
+}
+
+.markdown-body a.radar-related-card:hover .radar-related-title {
+  color: var(--color-accent);
+}
+
+.radar-related-date {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-faint);
+  white-space: nowrap;
+}
+
 /* Entry Footer (Blog, Projects, Radar) */
 .entry-footer {
   margin-top: 2.75rem;

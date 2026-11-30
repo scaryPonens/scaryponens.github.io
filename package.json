@@ -10,6 +10,8 @@
     "dev": "vite",
     "thought:sync": "node scripts/thought-sync.mjs",
     "test:thought-sync": "node scripts/test-thought-sync.mjs",
+    "test:radar": "node scripts/test-radar-build.mjs",
+    "test": "npm run test:thought-sync && npm run test:radar",
     "build:content": "node scripts/build-thoughts.js && node scripts/build-projects.js && node scripts/build-radar.js && node scripts/build-now.js && node scripts/build-feed.js",
     "build": "npm run build:content && vite build",
     "preview": "vite preview"
