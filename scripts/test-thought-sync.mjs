@@ -190,7 +190,9 @@ async function main() {
       'Edited in Obsidian with bold emphasis, italic voice, and an external link—verifying live sync.',
       'Frontmatter excerpt did not sync plain text cleanly'
     )
-    console.log('   ✓ hero.lead updated both p.lead (HTML) and excerpt: (plain text frontmatter) cleanly')
+    assert.equal(parsedFm.data.status, 'draft', 'Frontmatter status: draft must be preserved across applyThought')
+    assert.equal($patched('.kicker-row .draft-badge').text().trim(), 'DRAFT', 'Custom HTML header must preserve DRAFT badge')
+    console.log('   ✓ hero.lead updated both p.lead (HTML) and excerpt: (plain text frontmatter) cleanly while preserving status: draft')
 
     console.log('3. Verifying safety guardrails (missing / malformed slot markers rejected without touching HTML)...')
     const snapshotHtml = await readFile(targetHtmlPath, 'utf-8')
@@ -289,12 +291,13 @@ async function main() {
     const hoverRuntimeJs = $ic('body script[data-tool-hover-card]:not([type="application/json"])').html()
     parseAst(hoverRuntimeJs)
 
-    const sampleMdHtml = generateHTML('Sample Markdown Note', '<p>Testing <code>gh</code> and <code>tmux</code>.</p>', '', 'sample-note')
+    const sampleMdHtml = generateHTML('Sample Markdown Note', '<p>Testing <code>gh</code> and <code>tmux</code>.</p>', '', 'sample-note', { status: 'draft' })
     const injectedMd = injectToolHoverCards(sampleMdHtml, hoverAssets)
     const $im = cheerio.load(injectedMd)
     assert.equal($im('head style[data-tool-hover-card]').length, 1, 'Missing injected <style> in Markdown HTML')
     assert.equal($im('body script#tool-glossary[type="application/json"]').length, 1, 'Missing #tool-glossary JSON in Markdown HTML')
-    console.log('   ✓ Tool glossary (10 tools), runtime JS AST, and custom_html + Markdown injection verified')
+    assert.equal($im('.entry-status-row .draft-badge').text().trim(), 'DRAFT', 'Generated draft-status HTML missing DRAFT badge')
+    console.log('   ✓ Tool glossary (10 tools), runtime JS AST, DRAFT badge, and custom_html + Markdown injection verified')
 
     console.log('\nAll thought-sync verification checks passed!')
   } finally {

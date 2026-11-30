@@ -64,10 +64,12 @@ function normalizeRelatedNotes(notes) {
     .filter(n => n && typeof n === 'object' && n.title && n.url)
     .map(n => {
       const date = normalizeDate(n.date)
+      const status = n.status ? String(n.status).trim().toLowerCase() : null
       return {
         title: String(n.title).trim(),
         url: String(n.url).trim(),
-        ...(date ? { date } : {})
+        ...(date ? { date } : {}),
+        ...(status ? { status } : {})
       }
     })
     .filter(n => n.title && n.url)
@@ -147,8 +149,9 @@ ${relatedNotes.map(note => {
   const noteInternal = note.url.startsWith('/')
   const noteAttrs = noteInternal ? '' : ' target="_blank" rel="noopener noreferrer"'
   const noteArrow = noteInternal ? '→' : '↗'
+  const draftPill = note.status === 'draft' ? '<span class="draft-badge">DRAFT</span>' : ''
   return `          <a href="${escapeHtml(note.url)}"${noteAttrs} class="radar-related-card">
-            <span class="radar-related-title">${escapeHtml(note.title)}<span class="ext-arrow" aria-hidden="true">${noteArrow}</span></span>
+            <span class="radar-related-title">${escapeHtml(note.title)}<span class="ext-arrow" aria-hidden="true">${noteArrow}</span>${draftPill}</span>
 ${note.date ? `            <time class="radar-related-date" datetime="${escapeHtml(note.date)}">${escapeHtml(note.date)}</time>\n` : ''}          </a>`
 }).join('\n')}
         </div>

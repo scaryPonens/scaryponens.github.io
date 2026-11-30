@@ -185,7 +185,10 @@ export function discoverSlots(rawHtml) {
 
   const h1 = $('h1.hero-title').first()
   if (h1.length) {
-    const heroKicker = h1.prevAll('.kicker').first()
+    let heroKicker = h1.prevAll('.kicker').first()
+    if (!heroKicker.length) {
+      heroKicker = h1.prevAll('.kicker-row').find('.kicker').first()
+    }
     if (heroKicker.length) {
       slots.push(makeInlineElementSlot($, rawHtml, 'hero.kicker', heroKicker[0], { section: 'Hero' }))
     }

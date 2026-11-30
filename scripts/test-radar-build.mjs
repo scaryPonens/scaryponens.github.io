@@ -44,6 +44,7 @@ async function main() {
         '  - title: "Coding agents edit files. Coordinators hold the thread."',
         '    url: /blog/20261124-orca-with-bots.html',
         '    date: 2026-11-24',
+        '    status: draft',
         '---',
         '',
         'Quick note mentioning `Orca` and `gh` directly.'
@@ -98,6 +99,7 @@ async function main() {
     assert.equal($gen('body script#tool-glossary').length, 1, 'Generated radar HTML missing tool-glossary JSON')
     assert.equal($gen('.radar-related-card').attr('href'), '/blog/20261124-orca-with-bots.html')
     assert($gen('.radar-related-title').text().includes('Coding agents edit files.'))
+    assert.equal($gen('.radar-related-card .draft-badge').text().trim(), 'DRAFT')
 
     // Custom HTML has hover cards injected & written under slug filename
     const custHtml = await readFile(join(tempDistRadar, 'custom-sample.html'), 'utf-8')
@@ -175,6 +177,14 @@ async function main() {
           `Back-link in ${item.slug} should point to /#${item.anchor}`
         )
         assert($raw('footer.entry-footer').length === 1, `Missing entryFooterHtml() in ${item.slug}`)
+        if (item.related_notes && item.related_notes.some(n => n.status === 'draft')) {
+          const draftNotesCount = item.related_notes.filter(n => n.status === 'draft').length
+          assert.equal(
+            $raw('.related-card .draft-badge').length,
+            draftNotesCount,
+            `Expected ${draftNotesCount} DRAFT badge(s) on Related Field Notes in ${item.slug}`
+          )
+        }
         $raw('body script:not([type="application/json"])').each((_, el) => {
           const js = $raw(el).html()
           if (js && js.trim()) parseAst(js)

@@ -473,6 +473,28 @@
   color: var(--color-accent);
 }
 
+.draft-badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.42rem;
+  border-radius: 3px;
+  border: 1px solid var(--color-draft-border);
+  background: var(--color-draft-bg);
+  color: var(--color-draft-fg);
+  white-space: nowrap;
+}
+
+.note-title .draft-badge {
+  margin-left: 0.55rem;
+  vertical-align: 0.14em;
+}
+
 .empty-state {
   font-family: var(--font-mono);
   font-size: 13px;

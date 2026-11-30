@@ -79,7 +79,7 @@ export function injectToolHoverCards(rawHtml, { headStyleBlock, bodyScriptBlock 
   return out
 }
 
-export function generateHTML(title, content, css, slug, { unlisted = false } = {}) {
+export function generateHTML(title, content, css, slug, { unlisted = false, status = null } = {}) {
   const GISCUS_REPO = 'scaryPonens/scaryponens.github.io'
   const GISCUS_REPO_ID = 'MDEwOlJlcG9zaXRvcnk1ODIxMzc2MQ=='
   const GISCUS_CATEGORY = 'Comments'
@@ -87,6 +87,9 @@ export function generateHTML(title, content, css, slug, { unlisted = false } = {
   const GISCUS_MAPPING = 'pathname'
 
   const robotsMeta = unlisted ? '\n  <meta name="robots" content="noindex">' : ''
+  const draftBanner = status === 'draft'
+    ? '\n    <div class="entry-status-row"><span class="draft-badge">DRAFT</span></div>'
+    : ''
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -114,7 +117,7 @@ ${themeInitScriptHtml()}
 </head>
 <body>
   <div class="markdown-body" data-article-slug="${escapeHtml(slug)}">
-${standaloneTopbarHtml('/')}
+${standaloneTopbarHtml('/')}${draftBanner}
 ${content}
 ${entryFooterHtml()}
     <div class="comments-section">
@@ -166,9 +169,10 @@ export async function parseThoughts() {
     const draft = Boolean(data.draft)
     const archived = Boolean(data.archived)
     const unlisted = Boolean(data.unlisted)
+    const status = data.status ? String(data.status).trim().toLowerCase() : null
 
     if (draft || archived) {
-      entries.push({ file, draft, archived, unlisted })
+      entries.push({ file, draft, archived, unlisted, status })
       continue
     }
 
@@ -191,6 +195,7 @@ export async function parseThoughts() {
         title,
         slug,
         date,
+        status,
         excerpt,
         filename,
         custom_html: customHtmlPath,
@@ -213,6 +218,7 @@ export async function parseThoughts() {
         title,
         slug: basename(file, '.md'),
         date,
+        status,
         excerpt,
         external_url: data.external_url,
         draft: false,
@@ -272,6 +278,7 @@ export async function parseThoughts() {
       title,
       slug,
       date: entryDate,
+      status,
       excerpt,
       filename,
       external_url: null,
@@ -329,6 +336,7 @@ export async function buildThoughts() {
           title: entry.title,
           slug: entry.slug,
           date: entry.date,
+          ...(entry.status && { status: entry.status }),
           excerpt: entry.excerpt,
           external_url: entry.external_url
         })
@@ -351,6 +359,7 @@ export async function buildThoughts() {
           title: entry.title,
           slug: entry.slug,
           date: entry.date,
+          ...(entry.status && { status: entry.status }),
           excerpt: entry.excerpt,
           filename: entry.filename
         })
@@ -359,7 +368,8 @@ export async function buildThoughts() {
       }
 
       const rawGeneratedHtml = generateHTML(entry.title, entry.htmlContent, css, entry.slug, {
-        unlisted: entry.unlisted
+        unlisted: entry.unlisted,
+        status: entry.status
       })
       const html = injectToolHoverCards(rawGeneratedHtml, toolHoverAssets)
 
@@ -375,6 +385,7 @@ export async function buildThoughts() {
         title: entry.title,
         slug: entry.slug,
         date: entry.date,
+        ...(entry.status && { status: entry.status }),
         excerpt: entry.excerpt,
         filename: entry.filename
       })
