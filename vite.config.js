@@ -13,7 +13,9 @@ const CONTENT_SCRIPTS = [
   'node scripts/build-projects.js',
   'node scripts/build-radar.js',
   'node scripts/build-now.js',
-  'node scripts/build-feed.js'
+  'node scripts/build-feed.js',
+  'node scripts/build-og.js',
+  'node scripts/build-sitemap.js'
 ]
 
 function buildContentPlugin() {

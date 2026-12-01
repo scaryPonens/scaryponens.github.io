@@ -12,6 +12,7 @@ const __dirname = dirname(__filename)
 
 export const projectRoot = join(__dirname, '..', '..')
 export const SITE_BASE = (process.env.SITE_BASE || 'https://reubenpeterpaul.com').replace(/\/+$/, '')
+export const GA_MEASUREMENT_ID = 'G-ZEZGNBEQJF'
 
 let markedConfigured = false
 export function getMarked() {
@@ -151,6 +152,238 @@ export async function copyAssets(sourceDir, destDir) {
       console.warn(`Warning: Could not copy assets: ${error.message}`)
     }
   }
+}
+
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+export function googleAnalyticsHeadHtml(indent = '  ') {
+  return `${indent}<!-- Google tag (gtag.js) -->
+${indent}<script data-orca-ga4>
+${indent}  window.dataLayer = window.dataLayer || [];
+${indent}  function gtag(){window.dataLayer.push(arguments);}
+${indent}  window.gtag = window.gtag || gtag;
+${indent}  (function() {
+${indent}    var loc = window.location || {};
+${indent}    var host = loc.hostname || '';
+${indent}    if (host === 'reubenpeterpaul.com' || host === 'www.reubenpeterpaul.com') {
+${indent}      var s = document.createElement('script');
+${indent}      s.async = true;
+${indent}      s.src = 'https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}';
+${indent}      (document.head || document.documentElement).appendChild(s);
+${indent}      gtag('js', new Date());
+${indent}      gtag('config', '${GA_MEASUREMENT_ID}');
+${indent}    }
+${indent}    if (window.__orcaEngagementBound || typeof document === 'undefined' || !document.addEventListener) return;
+${indent}    window.__orcaEngagementBound = true;
+${indent}    function resolveSurface() {
+${indent}      var p = (window.location && window.location.pathname) || '/';
+${indent}      if (p.indexOf('/radar/') === 0) return 'radar';
+${indent}      if (p.indexOf('/blog/') === 0) return 'blog';
+${indent}      if (p.indexOf('/projects/') === 0) return 'projects';
+${indent}      return 'home';
+${indent}    }
+${indent}    document.addEventListener('click', function(ev) {
+${indent}      var target = ev && ev.target;
+${indent}      if (target && target.nodeType === 3) target = target.parentElement;
+${indent}      if (!target || typeof target.closest !== 'function') return;
+${indent}      var surface = resolveSurface();
+${indent}      var copyBtn = target.closest('.radar-copy-btn, #copy-permalink, [data-copy-permalink]');
+${indent}      if (copyBtn) {
+${indent}        var slug = copyBtn.getAttribute('data-item-slug');
+${indent}        if (!slug) {
+${indent}          var card = copyBtn.closest('article[id^="radar-"]');
+${indent}          if (card && card.id) slug = card.id.replace(/^radar-/, '');
+${indent}        }
+${indent}        if (!slug && window.location && window.location.pathname) {
+${indent}          var m = window.location.pathname.match(/^\\/radar\\/([^/?#]+?)(?:\\.html)?$/);
+${indent}          if (m) slug = m[1];
+${indent}        }
+${indent}        if (slug && typeof window.gtag === 'function') {
+${indent}          window.gtag('event', 'copy_permalink', { item_slug: slug, surface: surface });
+${indent}        }
+${indent}        return;
+${indent}      }
+${indent}      var link = target.closest('a[href]');
+${indent}      if (!link) return;
+${indent}      var rawHref = (link.getAttribute('href') || '').trim();
+${indent}      if (!rawHref) return;
+${indent}      if (link.closest('footer')) {
+${indent}        var channel = null;
+${indent}        if (/^mailto:/i.test(rawHref)) channel = 'email';
+${indent}        else if (/linkedin\\.com/i.test(rawHref)) channel = 'linkedin';
+${indent}        else if (/(?:^|\\/)feed\\.xml(?:[?#]|$)/i.test(rawHref)) channel = 'rss';
+${indent}        else if (/github\\.com/i.test(rawHref)) channel = 'github';
+${indent}        if (channel && typeof window.gtag === 'function') {
+${indent}          window.gtag('event', 'reply_click', { channel: channel, surface: surface });
+${indent}        }
+${indent}        return;
+${indent}      }
+${indent}      if (link.closest('.hero-nav, .standalone-topbar, .topbar')) return;
+${indent}      if (!/^https?:\\/\\//i.test(rawHref)) return;
+${indent}      try {
+${indent}        var parsed = new URL(rawHref, (window.location && window.location.origin) || 'https://reubenpeterpaul.com');
+${indent}        var destHost = (parsed.hostname || '').toLowerCase().replace(/^www\\./, '');
+${indent}        var curHost = ((window.location && window.location.hostname) || '').toLowerCase().replace(/^www\\./, '');
+${indent}        if (!destHost || destHost === 'reubenpeterpaul.com' || (curHost && destHost === curHost)) return;
+${indent}        if (typeof window.gtag === 'function') {
+${indent}          window.gtag('event', 'external_source_click', {
+${indent}            destination_url: parsed.href,
+${indent}            source_domain: destHost,
+${indent}            surface: surface
+${indent}          });
+${indent}        }
+${indent}      } catch (e) {}
+${indent}    }, true);
+${indent}  })();
+${indent}</script>`
+}
+
+const UNCONDITIONAL_GA_BLOCK_RE =
+  /([ \t]*)(?:<!--\s*Google tag \(gtag\.js\)\s*-->\s*\r?\n[ \t]*)?<script[^>]*src=["']https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-ZEZGNBEQJF["'][^>]*><\/script>\s*<script>[\s\S]*?gtag\(\s*['"]config['"]\s*,\s*['"]G-ZEZGNBEQJF['"]\s*\)\s*;?\s*<\/script>/i
+
+export function injectGoogleAnalytics(rawHtml) {
+  if (rawHtml.includes('data-orca-ga4')) {
+    return rawHtml
+  }
+  if (UNCONDITIONAL_GA_BLOCK_RE.test(rawHtml)) {
+    return rawHtml.replace(UNCONDITIONAL_GA_BLOCK_RE, (_, indent = '  ') => googleAnalyticsHeadHtml(indent))
+  }
+  const headOpenMatch = rawHtml.match(/<head(?:\s[^>]*)?>/i)
+  if (headOpenMatch && headOpenMatch.index !== undefined) {
+    const insertIdx = headOpenMatch.index + headOpenMatch[0].length
+    return rawHtml.slice(0, insertIdx) + `\n${googleAnalyticsHeadHtml('  ')}` + rawHtml.slice(insertIdx)
+  }
+  const block = `\n${googleAnalyticsHeadHtml('  ')}\n`
+  const headCloseMatch = rawHtml.match(/<\/head>/i)
+  if (headCloseMatch && headCloseMatch.index !== undefined) {
+    return rawHtml.slice(0, headCloseMatch.index) + block + rawHtml.slice(headCloseMatch.index)
+  }
+  return block + rawHtml
+}
+
+export function socialMetaHeadHtml({
+  type = 'article',
+  siteName = 'Reuben Peter-Paul',
+  title,
+  description,
+  url,
+  imageUrl,
+  indent = '  '
+}) {
+  const safeTitle = escapeHtml(title || siteName)
+  const safeDesc = escapeHtml(description || title || siteName)
+  const safeSite = escapeHtml(siteName)
+  const safeUrl = escapeHtml(url)
+  const safeImg = escapeHtml(imageUrl)
+  return [
+    `${indent}<meta name="description" content="${safeDesc}">`,
+    `${indent}<link rel="canonical" href="${safeUrl}">`,
+    `${indent}<meta property="og:type" content="${escapeHtml(type)}">`,
+    `${indent}<meta property="og:site_name" content="${safeSite}">`,
+    `${indent}<meta property="og:title" content="${safeTitle}">`,
+    `${indent}<meta property="og:description" content="${safeDesc}">`,
+    `${indent}<meta property="og:url" content="${safeUrl}">`,
+    `${indent}<meta property="og:image" content="${safeImg}">`,
+    `${indent}<meta property="og:image:width" content="1200">`,
+    `${indent}<meta property="og:image:height" content="630">`,
+    `${indent}<meta name="twitter:card" content="summary_large_image">`,
+    `${indent}<meta name="twitter:title" content="${safeTitle}">`,
+    `${indent}<meta name="twitter:description" content="${safeDesc}">`,
+    `${indent}<meta name="twitter:image" content="${safeImg}">`
+  ].join('\n')
+}
+
+export function injectSocialMeta(
+  rawHtml,
+  {
+    type = 'article',
+    siteName = 'Reuben Peter-Paul',
+    title,
+    description,
+    url,
+    imageUrl
+  } = {}
+) {
+  const headOpenMatch = rawHtml.match(/<head(?:\s[^>]*)?>/i)
+  const headCloseMatch = rawHtml.match(/<\/head>/i)
+  if (
+    !headOpenMatch ||
+    headOpenMatch.index === undefined ||
+    !headCloseMatch ||
+    headCloseMatch.index === undefined ||
+    headCloseMatch.index < headOpenMatch.index
+  ) {
+    return rawHtml
+  }
+
+  const bodyStart = headOpenMatch.index + headOpenMatch[0].length
+  let headInner = rawHtml.slice(bodyStart, headCloseMatch.index)
+  const additions = []
+
+  function upsertMeta(attrKind, attrValue, contentValue, overwriteExisting = false) {
+    if (!contentValue) return
+    const escapedAttr = escapeRegex(attrValue)
+    const safeVal = escapeHtml(contentValue)
+    const forwardRe = new RegExp(
+      `(<meta\\b[^>]*\\b${attrKind}=["']${escapedAttr}["'][^>]*\\bcontent=)(["'])[^"']*\\2([^>]*>)`,
+      'i'
+    )
+    const reverseRe = new RegExp(
+      `(<meta\\b[^>]*\\bcontent=)(["'])[^"']*\\2([^>]*\\b${attrKind}=["']${escapedAttr}["'][^>]*>)`,
+      'i'
+    )
+    if (forwardRe.test(headInner)) {
+      if (overwriteExisting) {
+        headInner = headInner.replace(forwardRe, `$1"${safeVal}"$3`)
+      }
+      return
+    }
+    if (reverseRe.test(headInner)) {
+      if (overwriteExisting) {
+        headInner = headInner.replace(reverseRe, `$1"${safeVal}"$3`)
+      }
+      return
+    }
+    additions.push(`  <meta ${attrKind}="${attrValue}" content="${safeVal}">`)
+  }
+
+  const effectiveTitle = title || siteName
+  const effectiveDesc = description || effectiveTitle
+
+  upsertMeta('name', 'description', effectiveDesc, false)
+  if (url && !/<link\b[^>]*\brel=["']canonical["']/i.test(headInner)) {
+    additions.push(`  <link rel="canonical" href="${escapeHtml(url)}">`)
+  }
+  upsertMeta('property', 'og:type', type, false)
+  upsertMeta('property', 'og:site_name', siteName, false)
+  upsertMeta('property', 'og:title', effectiveTitle, false)
+  upsertMeta('property', 'og:description', effectiveDesc, false)
+  upsertMeta('property', 'og:url', url, false)
+  if (imageUrl) {
+    upsertMeta('property', 'og:image', imageUrl, true)
+    upsertMeta('property', 'og:image:width', '1200', true)
+    upsertMeta('property', 'og:image:height', '630', true)
+  }
+  upsertMeta('name', 'twitter:card', 'summary_large_image', true)
+  upsertMeta('name', 'twitter:title', effectiveTitle, false)
+  upsertMeta('name', 'twitter:description', effectiveDesc, false)
+  if (imageUrl) {
+    upsertMeta('name', 'twitter:image', imageUrl, true)
+  }
+
+  if (additions.length > 0) {
+    const styleIdx = headInner.search(/\n[ \t]*<style\b/i)
+    if (styleIdx !== -1) {
+      headInner = `${headInner.slice(0, styleIdx)}\n${additions.join('\n')}${headInner.slice(styleIdx)}`
+    } else {
+      const trailing = headInner.endsWith('\n') ? '' : '\n'
+      headInner = `${headInner}${trailing}${additions.join('\n')}\n`
+    }
+  }
+
+  return rawHtml.slice(0, bodyStart) + headInner + rawHtml.slice(headCloseMatch.index)
 }
 
 export function googleFontsHeadHtml() {

@@ -12,6 +12,10 @@ import {
   copyFavicon,
   copyAssets,
   getBlogCSS,
+  googleAnalyticsHeadHtml,
+  injectGoogleAnalytics,
+  socialMetaHeadHtml,
+  injectSocialMeta,
   googleFontsHeadHtml,
   themeInitScriptHtml,
   standaloneTopbarHtml,
@@ -158,31 +162,23 @@ ${note.date ? `            <time class="radar-related-date" datetime="${escapeHt
       </section>\n`
     : ''
 
+  const ogImageUrl = `${SITE_BASE}/og/radar-${item.slug}.png`
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZEZGNBEQJF"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    gtag('config', 'G-ZEZGNBEQJF');
-  </script>
+${googleAnalyticsHeadHtml('  ')}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(item.title)} — Reuben Peter-Paul</title>
-  <meta name="description" content="${escapeHtml(description)}">
-  <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="Reuben Peter-Paul">
-  <meta property="og:title" content="${escapeHtml(item.title)}">
-  <meta property="og:description" content="${escapeHtml(description)}">
-  <meta property="og:url" content="${escapeHtml(canonicalUrl)}">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="${escapeHtml(item.title)}">
-  <meta name="twitter:description" content="${escapeHtml(description)}">
+${socialMetaHeadHtml({
+  type: 'article',
+  title: item.title,
+  description,
+  url: canonicalUrl,
+  imageUrl: ogImageUrl,
+  indent: '  '
+})}
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="RSS">
 ${googleFontsHeadHtml()}
@@ -334,7 +330,15 @@ export async function buildRadar({
       let html
       if (item.custom_html) {
         const rawCustomHtml = await readFile(item.custom_html, 'utf-8')
-        html = injectToolHoverCards(rawCustomHtml, toolHoverAssets)
+        const withAnalytics = injectGoogleAnalytics(rawCustomHtml)
+        const withSocial = injectSocialMeta(withAnalytics, {
+          type: 'article',
+          title: item.title,
+          description: item.excerpt || item.title,
+          url: `${SITE_BASE}${item.permalink}`,
+          imageUrl: `${SITE_BASE}/og/radar-${item.slug}.png`
+        })
+        html = injectToolHoverCards(withSocial, toolHoverAssets)
         console.log(`✓ Radar custom HTML: ${outFile}`)
       } else {
         const rawGeneratedHtml = generateRadarPageHTML(item, css)
@@ -371,6 +375,6 @@ export async function buildRadar({
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await buildRadar()
 }

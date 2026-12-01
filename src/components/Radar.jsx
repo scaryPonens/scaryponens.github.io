@@ -143,6 +143,7 @@ function Radar() {
                   <button
                     type="button"
                     className={`radar-copy-btn${isCopied ? ' copied' : ''}`}
+                    data-item-slug={item.slug}
                     onClick={() => handleCopyLink(item)}
                     aria-label={`Copy shareable link for ${item.title}`}
                   >
