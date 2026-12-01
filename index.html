@@ -2,19 +2,102 @@
 <html lang="en">
   <head>
     <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZEZGNBEQJF"></script>
-    <script>
+    <script data-orca-ga4>
       window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-ZEZGNBEQJF');
+      function gtag(){window.dataLayer.push(arguments);}
+      window.gtag = window.gtag || gtag;
+      (function() {
+        var loc = window.location || {};
+        var host = loc.hostname || '';
+        if (host === 'reubenpeterpaul.com' || host === 'www.reubenpeterpaul.com') {
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=G-ZEZGNBEQJF';
+          (document.head || document.documentElement).appendChild(s);
+          gtag('js', new Date());
+          gtag('config', 'G-ZEZGNBEQJF');
+        }
+        if (window.__orcaEngagementBound || typeof document === 'undefined' || !document.addEventListener) return;
+        window.__orcaEngagementBound = true;
+        function resolveSurface() {
+          var p = (window.location && window.location.pathname) || '/';
+          if (p.indexOf('/radar/') === 0) return 'radar';
+          if (p.indexOf('/blog/') === 0) return 'blog';
+          if (p.indexOf('/projects/') === 0) return 'projects';
+          return 'home';
+        }
+        document.addEventListener('click', function(ev) {
+          var target = ev && ev.target;
+          if (target && target.nodeType === 3) target = target.parentElement;
+          if (!target || typeof target.closest !== 'function') return;
+          var surface = resolveSurface();
+          var copyBtn = target.closest('.radar-copy-btn, #copy-permalink, [data-copy-permalink]');
+          if (copyBtn) {
+            var slug = copyBtn.getAttribute('data-item-slug');
+            if (!slug) {
+              var card = copyBtn.closest('article[id^="radar-"]');
+              if (card && card.id) slug = card.id.replace(/^radar-/, '');
+            }
+            if (!slug && window.location && window.location.pathname) {
+              var m = window.location.pathname.match(/^\/radar\/([^/?#]+?)(?:\.html)?$/);
+              if (m) slug = m[1];
+            }
+            if (slug && typeof window.gtag === 'function') {
+              window.gtag('event', 'copy_permalink', { item_slug: slug, surface: surface });
+            }
+            return;
+          }
+          var link = target.closest('a[href]');
+          if (!link) return;
+          var rawHref = (link.getAttribute('href') || '').trim();
+          if (!rawHref) return;
+          if (link.closest('footer')) {
+            var channel = null;
+            if (/^mailto:/i.test(rawHref)) channel = 'email';
+            else if (/linkedin\.com/i.test(rawHref)) channel = 'linkedin';
+            else if (/(?:^|\/)feed\.xml(?:[?#]|$)/i.test(rawHref)) channel = 'rss';
+            else if (/github\.com/i.test(rawHref)) channel = 'github';
+            if (channel && typeof window.gtag === 'function') {
+              window.gtag('event', 'reply_click', { channel: channel, surface: surface });
+            }
+            return;
+          }
+          if (link.closest('.hero-nav, .standalone-topbar, .topbar')) return;
+          if (!/^https?:\/\//i.test(rawHref)) return;
+          try {
+            var parsed = new URL(rawHref, (window.location && window.location.origin) || 'https://reubenpeterpaul.com');
+            var destHost = (parsed.hostname || '').toLowerCase().replace(/^www\./, '');
+            var curHost = ((window.location && window.location.hostname) || '').toLowerCase().replace(/^www\./, '');
+            if (!destHost || destHost === 'reubenpeterpaul.com' || (curHost && destHost === curHost)) return;
+            if (typeof window.gtag === 'function') {
+              window.gtag('event', 'external_source_click', {
+                destination_url: parsed.href,
+                source_domain: destHost,
+                surface: surface
+              });
+            }
+          } catch (e) {}
+        }, true);
+      })();
     </script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Reuben Peter-Paul</title>
     <meta name="description" content="Working radar and field notes from Reuben Peter-Paul." />
+    <link rel="canonical" href="https://reubenpeterpaul.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Reuben Peter-Paul" />
+    <meta property="og:title" content="Reuben Peter-Paul" />
+    <meta property="og:description" content="Working radar and field notes from Reuben Peter-Paul." />
+    <meta property="og:url" content="https://reubenpeterpaul.com/" />
+    <meta property="og:image" content="https://reubenpeterpaul.com/og/home.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Reuben Peter-Paul" />
+    <meta name="twitter:description" content="Working radar and field notes from Reuben Peter-Paul." />
+    <meta name="twitter:image" content="https://reubenpeterpaul.com/og/home.png" />
     <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="Reuben Peter-Paul — RSS" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

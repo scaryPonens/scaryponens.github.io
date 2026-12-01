@@ -4,6 +4,7 @@ import { pathToFileURL } from 'url'
 import matter from 'gray-matter'
 import {
   projectRoot,
+  SITE_BASE,
   getMarked,
   escapeHtml,
   normalizeDate,
@@ -11,6 +12,10 @@ import {
   copyFavicon,
   getBlogCSS,
   copyAssets,
+  googleAnalyticsHeadHtml,
+  injectGoogleAnalytics,
+  socialMetaHeadHtml,
+  injectSocialMeta,
   googleFontsHeadHtml,
   themeInitScriptHtml,
   standaloneTopbarHtml,
@@ -79,7 +84,13 @@ export function injectToolHoverCards(rawHtml, { headStyleBlock, bodyScriptBlock 
   return out
 }
 
-export function generateHTML(title, content, css, slug, { unlisted = false, status = null } = {}) {
+export function generateHTML(
+  title,
+  content,
+  css,
+  slug,
+  { unlisted = false, status = null, excerpt = '', filename = null } = {}
+) {
   const GISCUS_REPO = 'scaryPonens/scaryponens.github.io'
   const GISCUS_REPO_ID = 'MDEwOlJlcG9zaXRvcnk1ODIxMzc2MQ=='
   const GISCUS_CATEGORY = 'Comments'
@@ -90,23 +101,29 @@ export function generateHTML(title, content, css, slug, { unlisted = false, stat
   const draftBanner = status === 'draft'
     ? '\n    <div class="entry-status-row"><span class="draft-badge">DRAFT</span></div>'
     : ''
+  const outFilename = filename || `${slug}.html`
+  const canonicalUrl = `${SITE_BASE}/blog/${outFilename}`
+  const ogImageUrl = unlisted
+    ? `${SITE_BASE}/og/home.png`
+    : `${SITE_BASE}/og/blog-${slug}.png`
+  const description = excerpt || title
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZEZGNBEQJF"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    gtag('config', 'G-ZEZGNBEQJF');
-  </script>
+${googleAnalyticsHeadHtml('  ')}
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="article:slug" content="${escapeHtml(slug)}">${robotsMeta}
-  <title>${escapeHtml(title)}</title>
+  <title>${escapeHtml(title)} — Reuben Peter-Paul</title>
+${socialMetaHeadHtml({
+  type: 'article',
+  title,
+  description,
+  url: canonicalUrl,
+  imageUrl: ogImageUrl,
+  indent: '  '
+})}
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="RSS">
 ${googleFontsHeadHtml()}
@@ -346,7 +363,19 @@ export async function buildThoughts() {
 
       if (entry.custom_html) {
         const rawCustomHtml = await readFile(entry.custom_html, 'utf-8')
-        const enhancedCustomHtml = injectToolHoverCards(rawCustomHtml, toolHoverAssets)
+        const canonicalUrl = `${SITE_BASE}/blog/${entry.filename}`
+        const ogImageUrl = entry.unlisted
+          ? `${SITE_BASE}/og/home.png`
+          : `${SITE_BASE}/og/blog-${entry.slug}.png`
+        const withAnalytics = injectGoogleAnalytics(rawCustomHtml)
+        const withSocial = injectSocialMeta(withAnalytics, {
+          type: 'article',
+          title: entry.title,
+          description: entry.excerpt || entry.title,
+          url: canonicalUrl,
+          imageUrl: ogImageUrl
+        })
+        const enhancedCustomHtml = injectToolHoverCards(withSocial, toolHoverAssets)
         await writeFile(join(outputDir, entry.filename), enhancedCustomHtml, 'utf-8')
         await writeFile(join(publicBlogDir, entry.filename), enhancedCustomHtml, 'utf-8')
 
@@ -369,7 +398,9 @@ export async function buildThoughts() {
 
       const rawGeneratedHtml = generateHTML(entry.title, entry.htmlContent, css, entry.slug, {
         unlisted: entry.unlisted,
-        status: entry.status
+        status: entry.status,
+        excerpt: entry.excerpt,
+        filename: entry.filename
       })
       const html = injectToolHoverCards(rawGeneratedHtml, toolHoverAssets)
 
@@ -404,6 +435,6 @@ export async function buildThoughts() {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await buildThoughts()
 }
