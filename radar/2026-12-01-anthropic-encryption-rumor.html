@@ -1,0 +1,1442 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZEZGNBEQJF"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-ZEZGNBEQJF');
+  </script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>A-Anthropic done messed up — Reuben Peter-Paul</title>
+  <meta name="description" content="Mo Bitar breaks down the four-day Thanksgiving panic over a rumored Anthropic encryption breakthrough—and the inconsequential quantum lattice paper underneath it." />
+  <link rel="canonical" href="https://reubenpeterpaul.com/radar/anthropic-encryption-rumor.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Reuben Peter-Paul" />
+  <meta property="og:title" content="A-Anthropic done messed up" />
+  <meta property="og:description" content="Mo Bitar breaks down the four-day Thanksgiving panic over a rumored Anthropic encryption breakthrough—and the inconsequential quantum lattice paper underneath it." />
+  <meta property="og:url" content="https://reubenpeterpaul.com/radar/anthropic-encryption-rumor.html" />
+  <meta property="og:image" content="https://reubenpeterpaul.com/radar/assets/a-aron-clipboard.gif" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="A-Anthropic done messed up" />
+  <meta name="twitter:description" content="Mo Bitar breaks down the four-day Thanksgiving panic over a rumored Anthropic encryption breakthrough—and the inconsequential quantum lattice paper underneath it." />
+  <meta name="twitter:image" content="https://reubenpeterpaul.com/radar/assets/a-aron-clipboard.gif" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="RSS" />
+  <script>
+    (function() {
+      try {
+        var stored = localStorage.getItem('darkMode');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (stored === 'true' || (stored === null && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      --color-bg: #faf8f4;
+      --color-bg-secondary: #f1ede6;
+      --color-text: #1c1a17;
+      --color-text-secondary: #4a453e;
+      --color-text-faint: #787067;
+      --color-rule: #282828;
+      --color-border: #dfd9ce;
+      --color-accent: #af3a03;
+      --color-accent-soft: rgba(175, 58, 3, 0.08);
+      --color-rumor-border: rgba(175, 58, 3, 0.34);
+      --color-verified: #5a630a;
+      --color-verified-bg: rgba(121, 116, 14, 0.11);
+      --color-verified-border: rgba(90, 99, 10, 0.36);
+
+      --ex-bg: #faf8f4;
+      --ex-surface: #f1ede6;
+      --ex-surface-raised: #ffffff;
+      --ex-text: #1c1a17;
+      --ex-muted: #4a453e;
+      --ex-faint: #787067;
+      --ex-rule: #282828;
+      --ex-border: #dfd9ce;
+
+      --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    }
+
+    :root.dark {
+      color-scheme: dark;
+      --color-bg: #282828;
+      --color-bg-secondary: #32302f;
+      --color-text: #ebdbb2;
+      --color-text-secondary: #d5c4a1;
+      --color-text-faint: #a89984;
+      --color-rule: #7c6f64;
+      --color-border: #504945;
+      --color-accent: #fe8019;
+      --color-accent-soft: rgba(254, 128, 25, 0.12);
+      --color-rumor-border: rgba(254, 128, 25, 0.38);
+      --color-verified: #b8bb26;
+      --color-verified-bg: rgba(184, 187, 38, 0.13);
+      --color-verified-border: rgba(184, 187, 38, 0.38);
+
+      --ex-bg: #282828;
+      --ex-surface: #32302f;
+      --ex-surface-raised: #1d2021;
+      --ex-text: #ebdbb2;
+      --ex-muted: #d5c4a1;
+      --ex-faint: #a89984;
+      --ex-rule: #7c6f64;
+      --ex-border: #504945;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .page {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 3rem 2rem 4.25rem;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+
+    /* Standalone Topbar */
+    .standalone-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      margin-bottom: 2.35rem;
+      border-bottom: 1px solid var(--color-rule);
+    }
+
+    .standalone-back {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--color-text);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .standalone-back:hover {
+      color: var(--color-accent);
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--color-text-secondary);
+      background: transparent;
+      border: 1px solid var(--color-border);
+      border-radius: 2px;
+      padding: 0.28rem 0.6rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+
+    /* Radar Header */
+    .radar-kicker {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--color-text-faint);
+      margin-bottom: 0.65rem;
+    }
+
+    .radar-hero-title {
+      font-family: var(--font-serif);
+      font-variation-settings: "opsz" 60;
+      font-size: clamp(2.15rem, 5.4vw, 2.85rem);
+      font-weight: 400;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--color-text);
+      margin-bottom: 0.35rem;
+    }
+
+    .video-byline {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--color-text-secondary);
+      margin-bottom: 0.9rem;
+    }
+
+    .radar-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+      padding-bottom: 1.35rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .radar-meta-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-text-faint);
+    }
+
+    .meta-sep {
+      opacity: 0.65;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      padding: 0.08rem 0.45rem;
+      border: 1px solid var(--color-border);
+      border-radius: 3px;
+      background: var(--color-bg-secondary);
+      color: var(--color-text-secondary);
+      font-size: 11px;
+    }
+
+    .radar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .cta-primary {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 0.42rem 0.8rem;
+      border-radius: 4px;
+      background: var(--color-text);
+      color: var(--color-bg);
+      border: 1px solid var(--color-text);
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .cta-primary:hover {
+      background: var(--color-accent);
+      border-color: var(--color-accent);
+      color: #faf8f4;
+    }
+
+    .cta-secondary {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 0.42rem 0.7rem;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      border: 1px solid var(--color-border);
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .cta-secondary:hover,
+    .cta-secondary.is-copied {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+
+    /* Verbatim Note Callout */
+    .radar-verbatim {
+      margin: 1.5rem 0 1.2rem;
+      padding: 1rem 1.2rem;
+      background: var(--color-bg-secondary);
+      border: 1px solid var(--color-border);
+      border-left: 3px solid var(--color-accent);
+      border-radius: 4px;
+    }
+
+    .radar-verbatim-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-text-faint);
+      margin-bottom: 0.4rem;
+    }
+
+    .radar-verbatim p {
+      font-family: var(--font-serif);
+      font-variation-settings: "opsz" 24;
+      font-size: 19px;
+      line-height: 1.48;
+      color: var(--color-text);
+      margin: 0;
+    }
+
+    /* Reaction GIF Editorial Plate */
+    .radar-gif-card {
+      margin: 0 0 1.85rem;
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      background: var(--ex-surface-raised);
+      overflow: hidden;
+    }
+
+    .radar-gif-stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0.9rem 1rem;
+      background: var(--color-bg-secondary);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .radar-gif-stage img {
+      display: block;
+      width: 100%;
+      max-width: 410px;
+      height: auto;
+      border-radius: 4px;
+      border: 1px solid var(--color-border);
+    }
+
+    .radar-gif-caption {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.35rem 1rem;
+      padding: 0.62rem 1.05rem;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-text-faint);
+    }
+
+    .radar-gif-quote {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--color-text);
+    }
+
+    /* Rumor vs. Reality Specimen Explorer */
+    .radar-specimen {
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      background: var(--ex-surface-raised);
+      overflow: hidden;
+    }
+
+    .specimen-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.55rem 1rem;
+      padding: 0.8rem 1.05rem;
+      background: var(--color-bg-secondary);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .specimen-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .specimen-title {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--color-text);
+    }
+
+    .specimen-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-text-faint);
+    }
+
+    .window-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.36rem;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 0.18rem 0.52rem;
+      border-radius: 3px;
+      background: var(--color-verified-bg);
+      border: 1px solid var(--color-verified-border);
+      color: var(--color-verified);
+    }
+
+    .window-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Proportional Video Scrubber Bar */
+    .scrubber-bar {
+      display: flex;
+      align-items: stretch;
+      height: 7px;
+      background: var(--color-bg-secondary);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .scrubber-seg {
+      appearance: none;
+      border: 0;
+      border-right: 1px solid var(--color-bg);
+      background: var(--color-border);
+      padding: 0;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .scrubber-seg:hover {
+      background: var(--color-text-faint);
+    }
+
+    .scrubber-seg.is-active[data-tone="rumor"] {
+      background: var(--color-accent);
+    }
+
+    .scrubber-seg.is-active[data-tone="reality"] {
+      background: var(--color-verified);
+    }
+
+    .scrubber-tail {
+      flex: 19.6 1 0%;
+      background: transparent;
+    }
+
+    /* 4-Phase Tab Strip */
+    .phase-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-bottom: 1px solid var(--color-border);
+      background: var(--color-bg);
+    }
+
+    .phase-tab {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-right: 1px solid var(--color-border);
+      padding: 0.7rem 0.58rem;
+      text-align: left;
+      cursor: pointer;
+      color: var(--color-text-secondary);
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .phase-tab:last-child {
+      border-right: 0;
+    }
+
+    .phase-tab:hover {
+      background: var(--color-bg-secondary);
+      color: var(--color-text);
+    }
+
+    .phase-tab.is-active {
+      background: var(--color-text);
+      color: var(--color-bg);
+    }
+
+    .phase-time {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      opacity: 0.75;
+      margin-bottom: 3px;
+    }
+
+    .phase-name {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 11.75px;
+      font-weight: 600;
+      line-height: 1.22;
+    }
+
+    /* Active Phase Detail Readout */
+    .phase-detail {
+      padding: 1.15rem 1.15rem 1.1rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .phase-detail-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.65rem 1rem;
+      padding-bottom: 0.8rem;
+      margin-bottom: 0.9rem;
+      border-bottom: 1px dashed var(--color-border);
+    }
+
+    .phase-head-copy {
+      flex: 1 1 340px;
+      min-width: 0;
+    }
+
+    .phase-eyebrow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--color-text-faint);
+      margin-bottom: 0.25rem;
+    }
+
+    .tone-pill {
+      display: inline-block;
+      padding: 0.1rem 0.42rem;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .tone-pill.is-rumor {
+      background: var(--color-accent-soft);
+      border: 1px solid var(--color-rumor-border);
+      color: var(--color-accent);
+    }
+
+    .tone-pill.is-reality {
+      background: var(--color-verified-bg);
+      border: 1px solid var(--color-verified-border);
+      color: var(--color-verified);
+    }
+
+    .phase-detail-title {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 500;
+      line-height: 1.24;
+      color: var(--color-text);
+    }
+
+    .phase-controls {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .timestamp-jump {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.3rem;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      padding: 0.3rem 0.6rem;
+      border-radius: 3px;
+      border: 1px solid var(--color-border);
+      background: var(--color-bg-secondary);
+      color: var(--color-text);
+      text-decoration: none;
+      white-space: nowrap;
+      transition: border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .timestamp-jump:hover {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+
+    .step-nav-btn {
+      appearance: none;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1;
+      padding: 0.36rem 0.52rem;
+      border-radius: 3px;
+      border: 1px solid var(--color-border);
+      background: transparent;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      transition: border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .step-nav-btn:hover:not(:disabled) {
+      border-color: var(--color-text);
+      color: var(--color-text);
+    }
+
+    .step-nav-btn:disabled {
+      opacity: 0.38;
+      cursor: default;
+    }
+
+    /* Chronological Beats */
+    .beat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.62rem;
+    }
+
+    .beat-item {
+      display: grid;
+      grid-template-columns: 148px minmax(0, 1fr);
+      gap: 0.75rem;
+      align-items: baseline;
+      padding: 0.7rem 0.85rem;
+      background: var(--color-bg-secondary);
+      border: 1px solid var(--color-border);
+      border-radius: 5px;
+    }
+
+    .beat-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--color-text);
+    }
+
+    .beat-sub {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--color-text-faint);
+      margin-top: 2px;
+    }
+
+    .beat-body {
+      font-size: 13.75px;
+      line-height: 1.54;
+      color: var(--color-text-secondary);
+    }
+
+    .beat-body strong {
+      color: var(--color-text);
+      font-weight: 600;
+    }
+
+    .beat-body em {
+      font-family: var(--font-serif);
+      font-size: 1.05em;
+      color: var(--color-text);
+    }
+
+    .radar-specimen code {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+      background: var(--ex-surface-raised);
+      border: 1px solid var(--color-border);
+      padding: 1px 4px;
+      border-radius: 3px;
+      color: var(--color-text);
+    }
+
+    /* Side-by-Side Weekend Rumor vs. Actual PDF Band */
+    .versus-band {
+      padding: 1.05rem 1.15rem 1.15rem;
+      background: var(--color-bg);
+    }
+
+    .versus-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .versus-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--color-text-faint);
+    }
+
+    .versus-filters {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 0.32rem;
+    }
+
+    .dim-btn {
+      appearance: none;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 0.22rem 0.52rem;
+      border-radius: 3px;
+      border: 1px solid var(--color-border);
+      background: transparent;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .dim-btn:hover {
+      border-color: var(--color-text);
+      color: var(--color-text);
+    }
+
+    .dim-btn.is-active {
+      background: var(--color-text);
+      color: var(--color-bg);
+      border-color: var(--color-text);
+    }
+
+    .versus-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    .versus-card {
+      border-radius: 5px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--ex-surface-raised);
+    }
+
+    .versus-card.is-rumor {
+      border: 1px solid var(--color-rumor-border);
+    }
+
+    .versus-card.is-reality {
+      border: 1px solid var(--color-verified-border);
+    }
+
+    .versus-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.62rem 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .versus-card.is-rumor .versus-card-head {
+      background: var(--color-accent-soft);
+      border-bottom: 1px solid var(--color-rumor-border);
+      color: var(--color-accent);
+    }
+
+    .versus-card.is-reality .versus-card-head {
+      background: var(--color-verified-bg);
+      border-bottom: 1px solid var(--color-verified-border);
+      color: var(--color-verified);
+    }
+
+    .versus-card-title {
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .versus-card-jump {
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      color: inherit;
+      text-decoration: none;
+      opacity: 0.88;
+    }
+
+    .versus-card-jump:hover {
+      opacity: 1;
+      text-decoration: underline;
+    }
+
+    .versus-rows {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .versus-row {
+      padding: 0.68rem 0.85rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .versus-row:last-child {
+      border-bottom: 0;
+    }
+
+    .versus-row[hidden] {
+      display: none;
+    }
+
+    .versus-row-key {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--color-text-faint);
+      margin-bottom: 0.24rem;
+    }
+
+    .versus-row-val {
+      font-size: 13.25px;
+      line-height: 1.48;
+      color: var(--color-text-secondary);
+    }
+
+    .versus-row-val strong {
+      color: var(--color-text);
+      font-weight: 600;
+    }
+
+    .versus-row-val em {
+      font-family: var(--font-serif);
+      font-size: 1.04em;
+      color: var(--color-text);
+    }
+
+    /* Specimen Footer · Direct Timestamp Chapter Bar */
+    .specimen-foot {
+      padding: 0.72rem 1.05rem;
+      background: var(--color-bg-secondary);
+      border-top: 1px dashed var(--color-border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--color-text-faint);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem 0.9rem;
+    }
+
+    .chapter-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem 0.65rem;
+    }
+
+    .chapter-links a {
+      color: var(--color-text-secondary);
+      text-decoration: none;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.14s ease;
+    }
+
+    .chapter-links a:hover {
+      color: var(--color-accent);
+      text-decoration: underline;
+    }
+
+    /* Entry Footer */
+    .entry-footer {
+      margin-top: 2.75rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid var(--color-rule);
+      font-size: 14px;
+      color: var(--color-text-secondary);
+    }
+
+    .entry-footer p {
+      margin-bottom: 0.6rem;
+      font-size: 14px;
+    }
+
+    .entry-footer a {
+      color: var(--color-text);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+      text-decoration-color: var(--color-border);
+      transition: color 0.15s ease, text-decoration-color 0.15s ease;
+    }
+
+    .entry-footer a:hover {
+      color: var(--color-accent);
+      text-decoration-color: var(--color-accent);
+    }
+
+    .entry-footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.55rem;
+      font-size: 13px;
+      color: var(--color-text-faint);
+    }
+
+    .entry-footer-sep {
+      opacity: 0.6;
+    }
+
+    @media (max-width: 640px) {
+      .page {
+        padding: 2rem 1.25rem 3rem;
+      }
+      .phase-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .phase-tab:nth-child(2) {
+        border-right: 0;
+      }
+      .phase-tab:nth-child(1),
+      .phase-tab:nth-child(2) {
+        border-bottom: 1px solid var(--color-border);
+      }
+      .beat-item {
+        grid-template-columns: 1fr;
+        gap: 0.28rem;
+      }
+      .versus-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <nav class="standalone-topbar" aria-label="Site navigation">
+      <a href="/#radar-anthropic-encryption-rumor" class="standalone-back">← Reuben Peter-Paul</a>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">
+        <span aria-hidden="true">◐</span>
+        <span>Theme</span>
+      </button>
+    </nav>
+
+    <article>
+      <p class="radar-kicker">WORTH LOOKING AT · RADAR</p>
+      <h1 class="radar-hero-title">A-Anthropic done messed up</h1>
+      <p class="video-byline">Mo Bitar (@atmoio) · YouTube · 10:41 (642s)</p>
+
+      <div class="radar-meta-bar">
+        <div class="radar-meta-list">
+          <time datetime="2026-12-01">2026-12-01</time>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span>youtube.com</span>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <span class="tag-pill">ai</span>
+          <span class="tag-pill">cryptography</span>
+          <span class="tag-pill">hype</span>
+        </div>
+        <div class="radar-actions">
+          <a
+            href="https://youtu.be/ND7h9vdZLuc"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="cta-primary"
+          >
+            <span>Watch on youtube.com</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+          <button type="button" id="copy-permalink" class="cta-secondary">Copy link</button>
+        </div>
+      </div>
+
+      <!-- Swap in a personal one-liner here and in radar/2026-12-01-anthropic-encryption-rumor.md if desired -->
+      <blockquote class="radar-verbatim">
+        <div class="radar-verbatim-label">Note · 2026-12-01</div>
+        <p>Mo Bitar breaks down the four-day Thanksgiving panic over a rumored Anthropic encryption breakthrough—and the inconsequential quantum lattice paper underneath it.</p>
+      </blockquote>
+
+      <figure class="radar-gif-card">
+        <div class="radar-gif-stage">
+          <img
+            src="/radar/assets/a-aron-clipboard.gif"
+            alt="Mr. Garvey from Key and Peele's Substitute Teacher sketch snapping his clipboard over his knee"
+            width="410"
+            height="281"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+        <figcaption class="radar-gif-caption">
+          <span class="radar-gif-quote">&ldquo;You done messed up, A-A-Ron!&rdquo;</span>
+          <span>Key &amp; Peele · Substitute Teacher</span>
+        </figcaption>
+      </figure>
+
+      <section class="radar-specimen" aria-labelledby="specimen-heading">
+        <div class="specimen-header">
+          <div class="specimen-title-group">
+            <span id="specimen-heading" class="specimen-title">Rumor vs. Reality · Thanksgiving Cycle</span>
+            <span class="specimen-sub">· Nov 25–30</span>
+          </div>
+          <span class="window-badge">
+            <span class="window-dot" aria-hidden="true"></span>
+            <span>Jan window: 90d → 30d</span>
+          </span>
+        </div>
+
+        <div class="scrubber-bar" aria-hidden="true">
+          <button type="button" tabindex="-1" class="scrubber-seg is-active" data-phase-jump="ignition" data-tone="rumor" style="flex: 21.5 1 0%" title="0:00–2:18 · Rumor Ignition"></button>
+          <button type="button" tabindex="-1" class="scrubber-seg" data-phase-jump="runup" data-tone="rumor" style="flex: 8.7 1 0%" title="2:19–3:14 · Vagueposting & Run-Up"></button>
+          <button type="button" tabindex="-1" class="scrubber-seg" data-phase-jump="drop" data-tone="reality" style="flex: 17.1 1 0%" title="3:15–5:04 · The Paper Drops"></button>
+          <button type="button" tabindex="-1" class="scrubber-seg" data-phase-jump="incentives" data-tone="reality" style="flex: 33.1 1 0%" title="5:05–8:36 · Incentives & Disclosure Windows"></button>
+          <span class="scrubber-tail"></span>
+        </div>
+
+        <div class="phase-strip" role="tablist" aria-label="Chronological phases of the encryption rumor">
+          <button type="button" role="tab" id="tab-ignition" aria-selected="true" aria-controls="phase-panel" class="phase-tab is-active" data-phase="ignition">
+            <span class="phase-time">0:00–2:18 · Wed–Fri</span>
+            <span class="phase-name">Rumor Ignition</span>
+          </button>
+          <button type="button" role="tab" id="tab-runup" aria-selected="false" aria-controls="phase-panel" class="phase-tab" data-phase="runup">
+            <span class="phase-time">2:19–3:14 · Sun</span>
+            <span class="phase-name">Vagueposting &amp; Run-Up</span>
+          </button>
+          <button type="button" role="tab" id="tab-drop" aria-selected="false" aria-controls="phase-panel" class="phase-tab" data-phase="drop">
+            <span class="phase-time">3:15–5:04 · Mon</span>
+            <span class="phase-name">The Paper Drops</span>
+          </button>
+          <button type="button" role="tab" id="tab-incentives" aria-selected="false" aria-controls="phase-panel" class="phase-tab" data-phase="incentives">
+            <span class="phase-time">5:05–8:36 · Fallout</span>
+            <span class="phase-name">Incentives &amp; Windows</span>
+          </button>
+        </div>
+
+        <div class="phase-detail" id="phase-panel" role="tabpanel" aria-labelledby="tab-ignition" aria-live="polite">
+          <div class="phase-detail-head">
+            <div class="phase-head-copy">
+              <div class="phase-eyebrow">
+                <span id="phase-pill" class="tone-pill is-rumor">Weekend Rumor</span>
+                <span id="phase-window">Phase 01 of 04 · Wed–Fri (Nov 25–27)</span>
+              </div>
+              <h2 class="phase-detail-title" id="phase-title">Rumor Ignition — Four days of holiday silence</h2>
+            </div>
+            <div class="phase-controls">
+              <a
+                id="phase-jump-link"
+                href="https://youtu.be/ND7h9vdZLuc?t=0"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="timestamp-jump"
+              >
+                <span id="phase-jump-label">0:00 – 2:18</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+              <button type="button" id="phase-prev" class="step-nav-btn" aria-label="Previous timeline phase" disabled>←</button>
+              <button type="button" id="phase-next" class="step-nav-btn" aria-label="Next timeline phase">→</button>
+            </div>
+          </div>
+
+          <div class="beat-list" id="phase-beats">
+            <div class="beat-item">
+              <div class="beat-tag">Wed, Nov 25<span class="beat-sub">The New York Times</span></div>
+              <div class="beat-body"><em>NYT</em> publishes <em>&ldquo;How to Talk With Your Family About A.I. Doom at Thanksgiving&rdquo;</em> (<code>Nov 25, 2026</code>), priming the holiday news cycle.</div>
+            </div>
+            <div class="beat-item">
+              <div class="beat-tag">Scott Aaronson<span class="beat-sub">Blog post</span></div>
+              <div class="beat-body">CS professor Scott Aaronson publishes an alarmed blog post (titled with a four-times-repeated expletive) suggesting AI labs are sitting on bombshells—while adding <em>&ldquo;I do not wish to be responsible for spreading unverified rumors.&rdquo;</em></div>
+            </div>
+            <div class="beat-item">
+              <div class="beat-tag">Fri · 21 Authors<span class="beat-sub">4-day holiday silence</span></div>
+              <div class="beat-body">Twenty-one leading cryptographers put up a brand-new site displaying two words—<code>&ldquo;Forthcoming statement&rdquo;</code>—and go silent over the four-day weekend, sparking viral posts warning that banking encryption and Bitcoin are broken.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="versus-band">
+          <div class="versus-top">
+            <span class="versus-kicker">Weekend Rumor vs. Actual PDF</span>
+            <div class="versus-filters" role="tablist" aria-label="Filter rumor versus PDF comparison rows">
+              <button type="button" role="tab" aria-selected="true" class="dim-btn is-active" data-dim-filter="all">All (4)</button>
+              <button type="button" role="tab" aria-selected="false" class="dim-btn" data-dim-filter="scope">Target</button>
+              <button type="button" role="tab" aria-selected="false" class="dim-btn" data-dim-filter="hardware">Hardware</button>
+              <button type="button" role="tab" aria-selected="false" class="dim-btn" data-dim-filter="speed">Speed</button>
+              <button type="button" role="tab" aria-selected="false" class="dim-btn" data-dim-filter="bottomline">Bottom Line</button>
+            </div>
+          </div>
+
+          <div class="versus-grid">
+            <div class="versus-card is-rumor">
+              <div class="versus-card-head">
+                <span class="versus-card-title">Weekend Rumor</span>
+                <a href="https://youtu.be/ND7h9vdZLuc?t=0" target="_blank" rel="noopener noreferrer" class="versus-card-jump">0:00–3:14 ↗</a>
+              </div>
+              <div class="versus-rows">
+                <div class="versus-row" data-dim="scope">
+                  <div class="versus-row-key">Assumed Target</div>
+                  <div class="versus-row-val"><strong>Banking encryption and Bitcoin broken</strong> by a secret frontier AI cryptography leap.</div>
+                </div>
+                <div class="versus-row" data-dim="hardware">
+                  <div class="versus-row-key">Hardware Assumed</div>
+                  <div class="versus-row-val">Executable today against live classical production security systems.</div>
+                </div>
+                <div class="versus-row" data-dim="speed">
+                  <div class="versus-row-key">Speed &amp; Signal</div>
+                  <div class="versus-row-val">Two-word <code>&ldquo;Forthcoming statement&rdquo;</code> site + bare employee link post (<code>6.9M views</code>) read as an emergency coordinated disclosure.</div>
+                </div>
+                <div class="versus-row" data-dim="bottomline">
+                  <div class="versus-row-key">Market Reaction</div>
+                  <div class="versus-row-val">Polymarket &amp; Kalshi prediction frenzy; Anthropic stock climbs from below IPO on Wednesday to close at <strong><code>$106</code> on Monday</strong>.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="versus-card is-reality">
+              <div class="versus-card-head">
+                <span class="versus-card-title">Actual PDF</span>
+                <a href="https://youtu.be/ND7h9vdZLuc?t=195" target="_blank" rel="noopener noreferrer" class="versus-card-jump">3:15–8:36 ↗</a>
+              </div>
+              <div class="versus-rows">
+                <div class="versus-row" data-dim="scope">
+                  <div class="versus-row-key">Actual Paper</div>
+                  <div class="versus-row-val"><em>Quasi-polynomial quantum algorithms for ideal lattices and module lattices of small rank over power-of-two cyclotomic rings.</em></div>
+                </div>
+                <div class="versus-row" data-dim="hardware">
+                  <div class="versus-row-key">Hardware Required</div>
+                  <div class="versus-row-val">Requires a <strong>quantum computer that does not exist</strong>.</div>
+                </div>
+                <div class="versus-row" data-dim="speed">
+                  <div class="versus-row-key">Speed on Deployed Crypto</div>
+                  <div class="versus-row-val"><strong>Dramatically slower</strong> than existing algorithms on encryption schemes actually deployed today.</div>
+                </div>
+                <div class="versus-row" data-dim="bottomline">
+                  <div class="versus-row-key">Paper&rsquo;s Bottom Line</div>
+                  <div class="versus-row-val">Results <strong>&ldquo;do not have practical real-world consequences for today&rsquo;s security systems.&rdquo;</strong> Disclosure window shrinks <strong>90d → 30d</strong> in January.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="specimen-foot">
+          <span>Video chapters (<code>youtu.be/ND7h9vdZLuc</code>):</span>
+          <div class="chapter-links">
+            <a href="https://youtu.be/ND7h9vdZLuc?t=0" target="_blank" rel="noopener noreferrer">0:00 Ignition ↗</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://youtu.be/ND7h9vdZLuc?t=139" target="_blank" rel="noopener noreferrer">2:19 Vagueposting ↗</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://youtu.be/ND7h9vdZLuc?t=195" target="_blank" rel="noopener noreferrer">3:15 Paper Drops ↗</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://youtu.be/ND7h9vdZLuc?t=305" target="_blank" rel="noopener noreferrer">5:05 Incentives ↗</a>
+          </div>
+        </div>
+      </section>
+    </article>
+
+    <footer class="entry-footer">
+      <p>
+        Have a note or counterpoint? Reply on <a href="https://www.linkedin.com/in/reubenpeterpaul/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        or by <a href="mailto:reuben.peterpaul@protonmail.com">email</a>.
+      </p>
+      <div class="entry-footer-links">
+        <a href="/feed.xml">RSS</a>
+        <span class="entry-footer-sep" aria-hidden="true">·</span>
+        <a href="https://github.com/scaryponens" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <span class="entry-footer-sep" aria-hidden="true">·</span>
+        <a href="https://www.linkedin.com/in/reubenpeterpaul/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <span class="entry-footer-sep" aria-hidden="true">·</span>
+        <a href="mailto:reuben.peterpaul@protonmail.com">Email</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function() {
+      var btn = document.getElementById('theme-toggle');
+      if (btn) {
+        function syncLabel() {
+          var isDark = document.documentElement.classList.contains('dark');
+          btn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+          btn.setAttribute('title', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+        }
+        syncLabel();
+        btn.addEventListener('click', function() {
+          var isDark = document.documentElement.classList.toggle('dark');
+          try { localStorage.setItem('darkMode', isDark ? 'true' : 'false'); } catch (e) {}
+          syncLabel();
+        });
+      }
+
+      var copyBtn = document.getElementById('copy-permalink');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function() {
+          var url = window.location.origin + '/radar/anthropic-encryption-rumor.html';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url);
+          }
+          copyBtn.textContent = 'Copied';
+          copyBtn.classList.add('is-copied');
+          setTimeout(function() {
+            copyBtn.textContent = 'Copy link';
+            copyBtn.classList.remove('is-copied');
+          }, 1800);
+        });
+      }
+
+      var PHASE_ORDER = ['ignition', 'runup', 'drop', 'incentives'];
+
+      var PHASES = {
+        ignition: {
+          tone: 'rumor',
+          pill: 'Weekend Rumor',
+          windowLabel: 'Phase 01 of 04 · Wed–Fri (Nov 25–27)',
+          title: 'Rumor Ignition — Four days of holiday silence',
+          jumpSec: 0,
+          jumpLabel: '0:00 – 2:18',
+          beats: [
+            {
+              tag: 'Wed, Nov 25',
+              sub: 'The New York Times',
+              body: '<em>NYT</em> publishes <em>&ldquo;How to Talk With Your Family About A.I. Doom at Thanksgiving&rdquo;</em> (<code>Nov 25, 2026</code>), priming the holiday news cycle.'
+            },
+            {
+              tag: 'Scott Aaronson',
+              sub: 'Blog post',
+              body: 'CS professor Scott Aaronson publishes an alarmed blog post (titled with a four-times-repeated expletive) suggesting AI labs are sitting on bombshells—while adding <em>&ldquo;I do not wish to be responsible for spreading unverified rumors.&rdquo;</em>'
+            },
+            {
+              tag: 'Fri · 21 Authors',
+              sub: '4-day holiday silence',
+              body: 'Twenty-one leading cryptographers put up a brand-new site displaying two words—<code>&ldquo;Forthcoming statement&rdquo;</code>—and go silent over the four-day weekend, sparking viral posts warning that banking encryption and Bitcoin are broken.'
+            }
+          ]
+        },
+        runup: {
+          tone: 'rumor',
+          pill: 'Market Run-Up',
+          windowLabel: 'Phase 02 of 04 · Sun–Mon (Nov 29–30)',
+          title: 'Vagueposting & Market Run-Up — 6.9M views to $106',
+          jumpSec: 139,
+          jumpLabel: '2:19 – 3:14',
+          beats: [
+            {
+              tag: 'Sun Morning',
+              sub: '6.9M views',
+              body: 'An Anthropic employee posts the bare link to the <code>&ldquo;Forthcoming statement&rdquo;</code> site with zero commentary, drawing <strong><code>6.9M views</code></strong>.'
+            },
+            {
+              tag: 'Polymarket & Kalshi',
+              sub: 'Prediction markets',
+              body: 'Polymarket and Kalshi turn the rumor into live prediction-market drama over Anthropic employees &ldquo;vagueposting&rdquo; catastrophic cryptography breakthroughs.'
+            },
+            {
+              tag: 'Equity Move',
+              sub: 'Wed → Mon close',
+              body: 'Anthropic&rsquo;s stock climbs from below its IPO price on Wednesday to close at <strong><code>$106</code> on Monday</strong>.'
+            }
+          ]
+        },
+        drop: {
+          tone: 'reality',
+          pill: 'Actual PDF',
+          windowLabel: 'Phase 03 of 04 · Mon (Nov 30)',
+          title: 'The Paper Drops — Hash cracked, zero practical threat',
+          jumpSec: 195,
+          jumpLabel: '3:15 – 5:04',
+          beats: [
+            {
+              tag: 'Title Hash Cracked',
+              sub: 'AI guess vs. hash',
+              body: 'A private-briefing recipient posts a cryptographic hash of the paper&rsquo;s title; another researcher uses an AI to guess the title against the hash: <em>&ldquo;Quasi-polynomial quantum algorithms for ideal lattices and module lattices of small rank over power-of-two cyclotomic rings.&rdquo;</em>'
+            },
+            {
+              tag: 'Aaronson Follow-Up',
+              sub: 'Now it can be told',
+              body: 'Scott Aaronson posts a follow-up (<em>&ldquo;Now it can be told&rdquo;</em>) confirming there is no imminent danger to current encryption.'
+            },
+            {
+              tag: 'Mon Night PDF',
+              sub: 'Three hard limits',
+              body: 'The paper comes out: (a) it requires a <strong>quantum computer</strong> that does not exist, (b) on encryption schemes actually deployed today, the method is <strong>dramatically slower</strong> than existing algorithms, and (c) its own bottom line states the results <strong>&ldquo;do not have practical real-world consequences for today&rsquo;s security systems.&rdquo;</strong>'
+            }
+          ]
+        },
+        incentives: {
+          tone: 'reality',
+          pill: 'Post-Mortem',
+          windowLabel: 'Phase 04 of 04 · Incentives & Policy',
+          title: 'Incentives & Disclosure Windows — Why nobody killed the rumor',
+          jumpSec: 305,
+          jumpLabel: '5:05 – 8:36',
+          beats: [
+            {
+              tag: 'Model vs. Humans',
+              sub: 'Source of hallucinations',
+              body: 'Contrasts the model quietly doing niche lattice math with humans generating <strong>100% of the weekend&rsquo;s hallucinations</strong>.'
+            },
+            {
+              tag: 'Sophie Schmieg',
+              sub: 'Google cryptography lead',
+              body: 'On why labs let rumors run rather than correcting a two-week-old inconsequential PDF in 10 seconds: <em>&ldquo;The labs really, really love this speculation. Why would they admit that they didn&rsquo;t do something when the public assumes that they have built a machine god?&rdquo;</em>'
+            },
+            {
+              tag: 'Disclosure Window',
+              sub: 'Effective January',
+              body: 'Starting in January, Anthropic&rsquo;s security-finding disclosure window shrinks from <strong>90 days to 30 days</strong>.'
+            }
+          ]
+        }
+      };
+
+      var phaseTabs = Array.prototype.slice.call(document.querySelectorAll('.phase-tab'));
+      var scrubberSegs = Array.prototype.slice.call(document.querySelectorAll('.scrubber-seg'));
+      var panelEl = document.getElementById('phase-panel');
+      var pillEl = document.getElementById('phase-pill');
+      var windowEl = document.getElementById('phase-window');
+      var titleEl = document.getElementById('phase-title');
+      var jumpLinkEl = document.getElementById('phase-jump-link');
+      var jumpLabelEl = document.getElementById('phase-jump-label');
+      var beatsEl = document.getElementById('phase-beats');
+      var prevBtn = document.getElementById('phase-prev');
+      var nextBtn = document.getElementById('phase-next');
+      var currentIdx = 0;
+
+      function selectPhase(key, moveFocus) {
+        var idx = PHASE_ORDER.indexOf(key);
+        if (idx === -1) idx = 0;
+        currentIdx = idx;
+        var activeKey = PHASE_ORDER[idx];
+        var d = PHASES[activeKey];
+
+        phaseTabs.forEach(function(tab) {
+          var isAct = tab.getAttribute('data-phase') === activeKey;
+          tab.classList.toggle('is-active', isAct);
+          tab.setAttribute('aria-selected', isAct ? 'true' : 'false');
+          if (isAct && panelEl) {
+            panelEl.setAttribute('aria-labelledby', tab.id);
+            if (moveFocus) tab.focus();
+          }
+        });
+
+        scrubberSegs.forEach(function(seg) {
+          seg.classList.toggle('is-active', seg.getAttribute('data-phase-jump') === activeKey);
+        });
+
+        if (pillEl) {
+          pillEl.textContent = d.pill;
+          pillEl.className = 'tone-pill ' + (d.tone === 'rumor' ? 'is-rumor' : 'is-reality');
+        }
+        if (windowEl) windowEl.textContent = d.windowLabel;
+        if (titleEl) titleEl.textContent = d.title;
+        if (jumpLinkEl) jumpLinkEl.href = 'https://youtu.be/ND7h9vdZLuc?t=' + d.jumpSec;
+        if (jumpLabelEl) jumpLabelEl.textContent = d.jumpLabel;
+        if (prevBtn) prevBtn.disabled = idx === 0;
+        if (nextBtn) nextBtn.disabled = idx === PHASE_ORDER.length - 1;
+
+        if (beatsEl) {
+          beatsEl.innerHTML = d.beats.map(function(b) {
+            return (
+              '<div class="beat-item">' +
+                '<div class="beat-tag">' + b.tag + '<span class="beat-sub">' + b.sub + '</span></div>' +
+                '<div class="beat-body">' + b.body + '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+      }
+
+      phaseTabs.forEach(function(tab) {
+        tab.addEventListener('click', function() {
+          selectPhase(tab.getAttribute('data-phase'), false);
+        });
+        tab.addEventListener('keydown', function(ev) {
+          if (ev.key === 'ArrowRight') {
+            ev.preventDefault();
+            selectPhase(PHASE_ORDER[(currentIdx + 1) % PHASE_ORDER.length], true);
+          } else if (ev.key === 'ArrowLeft') {
+            ev.preventDefault();
+            selectPhase(PHASE_ORDER[(currentIdx - 1 + PHASE_ORDER.length) % PHASE_ORDER.length], true);
+          } else if (ev.key === 'Home') {
+            ev.preventDefault();
+            selectPhase(PHASE_ORDER[0], true);
+          } else if (ev.key === 'End') {
+            ev.preventDefault();
+            selectPhase(PHASE_ORDER[PHASE_ORDER.length - 1], true);
+          }
+        });
+      });
+
+      scrubberSegs.forEach(function(seg) {
+        seg.addEventListener('click', function() {
+          selectPhase(seg.getAttribute('data-phase-jump'), false);
+        });
+      });
+
+      if (prevBtn) {
+        prevBtn.addEventListener('click', function() {
+          if (currentIdx > 0) selectPhase(PHASE_ORDER[currentIdx - 1], false);
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener('click', function() {
+          if (currentIdx < PHASE_ORDER.length - 1) selectPhase(PHASE_ORDER[currentIdx + 1], false);
+        });
+      }
+
+      var dimBtns = Array.prototype.slice.call(document.querySelectorAll('.dim-btn'));
+      var versusRows = Array.prototype.slice.call(document.querySelectorAll('.versus-row'));
+
+      dimBtns.forEach(function(b) {
+        b.addEventListener('click', function() {
+          var filter = b.getAttribute('data-dim-filter');
+          dimBtns.forEach(function(x) {
+            var active = x === b;
+            x.classList.toggle('is-active', active);
+            x.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          versusRows.forEach(function(row) {
+            var show = filter === 'all' || row.getAttribute('data-dim') === filter;
+            row.hidden = !show;
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
