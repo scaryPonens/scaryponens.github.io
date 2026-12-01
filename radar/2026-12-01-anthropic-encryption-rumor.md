@@ -1,5 +1,5 @@
 ---
-title: "Anthropic f***ed up."
+title: "Anthropic messed up."
 slug: anthropic-encryption-rumor
 date: 2026-12-01
 url: https://youtu.be/ND7h9vdZLuc
