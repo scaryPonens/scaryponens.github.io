@@ -11,17 +11,19 @@
   </script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Anthropic messed up. — Reuben Peter-Paul</title>
+  <title>A-Anthropic done messed up — Reuben Peter-Paul</title>
   <meta name="description" content="Mo Bitar breaks down the four-day Thanksgiving panic over a rumored Anthropic encryption breakthrough—and the inconsequential quantum lattice paper underneath it." />
   <link rel="canonical" href="https://reubenpeterpaul.com/radar/anthropic-encryption-rumor.html" />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="Reuben Peter-Paul" />
-  <meta property="og:title" content="Anthropic messed up." />
+  <meta property="og:title" content="A-Anthropic done messed up" />
   <meta property="og:description" content="Mo Bitar breaks down the four-day Thanksgiving panic over a rumored Anthropic encryption breakthrough—and the inconsequential quantum lattice paper underneath it." />
   <meta property="og:url" content="https://reubenpeterpaul.com/radar/anthropic-encryption-rumor.html" />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Anthropic messed up." />
+  <meta property="og:image" content="https://reubenpeterpaul.com/radar/assets/a-aron-clipboard.gif" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="A-Anthropic done messed up" />
   <meta name="twitter:description" content="Mo Bitar breaks down the four-day Thanksgiving panic over a rumored Anthropic encryption breakthrough—and the inconsequential quantum lattice paper underneath it." />
+  <meta name="twitter:image" content="https://reubenpeterpaul.com/radar/assets/a-aron-clipboard.gif" />
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="RSS" />
   <script>
@@ -281,7 +283,7 @@
 
     /* Verbatim Note Callout */
     .radar-verbatim {
-      margin: 1.5rem 0 1.85rem;
+      margin: 1.5rem 0 1.2rem;
       padding: 1rem 1.2rem;
       background: var(--color-bg-secondary);
       border: 1px solid var(--color-border);
@@ -306,6 +308,52 @@
       line-height: 1.48;
       color: var(--color-text);
       margin: 0;
+    }
+
+    /* Reaction GIF Editorial Plate */
+    .radar-gif-card {
+      margin: 0 0 1.85rem;
+      border: 1px solid var(--color-border);
+      border-radius: 6px;
+      background: var(--ex-surface-raised);
+      overflow: hidden;
+    }
+
+    .radar-gif-stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0.9rem 1rem;
+      background: var(--color-bg-secondary);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .radar-gif-stage img {
+      display: block;
+      width: 100%;
+      max-width: 410px;
+      height: auto;
+      border-radius: 4px;
+      border: 1px solid var(--color-border);
+    }
+
+    .radar-gif-caption {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.35rem 1rem;
+      padding: 0.62rem 1.05rem;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-text-faint);
+    }
+
+    .radar-gif-quote {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--color-text);
     }
 
     /* Rumor vs. Reality Specimen Explorer */
@@ -911,7 +959,7 @@
 
     <article>
       <p class="radar-kicker">WORTH LOOKING AT · RADAR</p>
-      <h1 class="radar-hero-title">Anthropic messed up.</h1>
+      <h1 class="radar-hero-title">A-Anthropic done messed up</h1>
       <p class="video-byline">Mo Bitar (@atmoio) · YouTube · 10:41 (642s)</p>
 
       <div class="radar-meta-bar">
@@ -943,6 +991,23 @@
         <div class="radar-verbatim-label">Note · 2026-12-01</div>
         <p>Mo Bitar breaks down the four-day Thanksgiving panic over a rumored Anthropic encryption breakthrough—and the inconsequential quantum lattice paper underneath it.</p>
       </blockquote>
+
+      <figure class="radar-gif-card">
+        <div class="radar-gif-stage">
+          <img
+            src="/radar/assets/a-aron-clipboard.gif"
+            alt="Mr. Garvey from Key and Peele's Substitute Teacher sketch snapping his clipboard over his knee"
+            width="410"
+            height="281"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+        <figcaption class="radar-gif-caption">
+          <span class="radar-gif-quote">&ldquo;You done messed up, A-A-Ron!&rdquo;</span>
+          <span>Key &amp; Peele · Substitute Teacher</span>
+        </figcaption>
+      </figure>
 
       <section class="radar-specimen" aria-labelledby="specimen-heading">
         <div class="specimen-header">
