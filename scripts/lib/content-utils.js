@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs'
 import { readdir, readFile, mkdir, copyFile, stat } from 'fs/promises'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
@@ -14,6 +15,13 @@ const __dirname = dirname(__filename)
 export const projectRoot = join(__dirname, '..', '..')
 export const SITE_BASE = (process.env.SITE_BASE || 'https://reubenpeterpaul.com').replace(/\/+$/, '')
 export const GA_MEASUREMENT_ID = 'G-ZEZGNBEQJF'
+
+const ENTRY_COMMENTS_CSS = readFileSync(join(__dirname, 'entry-comments.css'), 'utf-8').trim()
+const ENTRY_COMMENTS_JS = readFileSync(join(__dirname, 'entry-comments.js'), 'utf-8').trim()
+
+export function resolveCommentsApiUrl(env = process.env) {
+  return String(env.COMMENTS_API_URL || '').trim().replace(/\/+$/, '')
+}
 
 let markedConfigured = false
 export function getMarked() {
@@ -635,6 +643,81 @@ export function injectStandaloneFooterActions(rawHtml, { slug = null } = {}) {
     } else {
       out = out + `\n${scriptBlock}`
     }
+  }
+
+  return out
+}
+
+export function commentsSectionHtml({ slug, apiUrl = '' }) {
+  const safeSlug = escapeHtml(slug)
+  const safeApi = escapeHtml(String(apiUrl || '').trim().replace(/\/+$/, ''))
+  return `    <section class="entry-comments" data-comments-section data-comments-slug="${safeSlug}" data-comments-api="${safeApi}" aria-labelledby="entry-comments-heading" hidden>
+      <div class="entry-comments-head">
+        <div class="entry-comments-title-group">
+          <h2 id="entry-comments-heading" class="entry-comments-kicker">NOTES &amp; COUNTERPOINTS</h2>
+          <span class="entry-comments-count" data-comments-count>0</span>
+        </div>
+        <span class="entry-comments-preview-pill" data-comments-local-badge hidden>LOCAL PREVIEW</span>
+      </div>
+      <div class="entry-comments-list" data-comments-list></div>
+      <p class="entry-comments-paused" data-comments-paused hidden>Comments are temporarily paused.</p>
+      <form class="entry-comments-form" data-comments-form novalidate>
+        <div class="entry-comments-field">
+          <label class="entry-comments-label" for="entry-comment-name">Name</label>
+          <input id="entry-comment-name" class="entry-comments-input" type="text" name="authorName" maxlength="60" required autocomplete="name">
+        </div>
+        <div class="entry-comments-field">
+          <label class="entry-comments-label" for="entry-comment-body">Note</label>
+          <textarea id="entry-comment-body" class="entry-comments-textarea" name="body" rows="3" maxlength="2000" required></textarea>
+        </div>
+        <div class="entry-comments-hp" aria-hidden="true">
+          <label for="entry-comment-website">Website</label>
+          <input id="entry-comment-website" type="text" name="website" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="entry-comments-actions">
+          <button type="submit" class="entry-comments-submit" data-comments-submit>Post note</button>
+          <p class="entry-comments-feedback" data-comments-feedback role="status" aria-live="polite" hidden></p>
+        </div>
+      </form>
+    </section>`
+}
+
+export function injectCommentsSection(rawHtml, { slug, apiUrl = resolveCommentsApiUrl() } = {}) {
+  if (!slug || rawHtml.includes('data-comments-section')) {
+    return rawHtml
+  }
+
+  let out = rawHtml
+  const headStyleBlock = `\n  <style data-entry-comments>\n${ENTRY_COMMENTS_CSS}\n  </style>\n`
+  const headCloseMatch = out.match(/<\/head>/i)
+  if (headCloseMatch && headCloseMatch.index !== undefined) {
+    out = out.slice(0, headCloseMatch.index) + headStyleBlock + out.slice(headCloseMatch.index)
+  } else {
+    out = headStyleBlock + out
+  }
+
+  const sectionBlock = `\n${commentsSectionHtml({ slug, apiUrl })}\n`
+  const footerMatches = [...out.matchAll(/<footer\b/gi)]
+  if (footerMatches.length > 0) {
+    const lastFooterIdx = footerMatches[footerMatches.length - 1].index
+    out = out.slice(0, lastFooterIdx) + sectionBlock + out.slice(lastFooterIdx)
+  } else {
+    const mainCloseIdx = out.toLowerCase().lastIndexOf('</main>')
+    const bodyCloseIdx = out.toLowerCase().lastIndexOf('</body>')
+    const insertAt = mainCloseIdx !== -1 ? mainCloseIdx : bodyCloseIdx
+    if (insertAt !== -1) {
+      out = out.slice(0, insertAt) + sectionBlock + out.slice(insertAt)
+    } else {
+      out = out + sectionBlock
+    }
+  }
+
+  const scriptBlock = `\n  <script data-entry-comments>\n${ENTRY_COMMENTS_JS}\n  </script>\n`
+  const bodyCloseIdx = out.toLowerCase().lastIndexOf('</body>')
+  if (bodyCloseIdx !== -1) {
+    out = out.slice(0, bodyCloseIdx) + scriptBlock + out.slice(bodyCloseIdx)
+  } else {
+    out = out + scriptBlock
   }
 
   return out

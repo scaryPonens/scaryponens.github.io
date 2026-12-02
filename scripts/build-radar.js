@@ -22,7 +22,9 @@ import {
   themeToggleScriptHtml,
   copyPermalinkScriptHtml,
   entryFooterHtml,
-  injectStandaloneFooterActions
+  injectStandaloneFooterActions,
+  resolveCommentsApiUrl,
+  injectCommentsSection
 } from './lib/content-utils.js'
 import { loadToolHoverAssets, injectToolHoverCards } from './build-thoughts.js'
 
@@ -328,6 +330,7 @@ export async function buildRadar({
     published.sort((a, b) => b.date.localeCompare(a.date) || b.file.localeCompare(a.file))
 
     const manifest = []
+    const commentsApiUrl = resolveCommentsApiUrl()
     for (const item of published) {
       const outFile = `${item.slug}.html`
       let html
@@ -342,11 +345,19 @@ export async function buildRadar({
           imageUrl: `${SITE_BASE}/og/radar-${item.slug}.png`
         })
         const withFooter = injectStandaloneFooterActions(withSocial, { slug: item.slug })
-        html = injectToolHoverCards(withFooter, toolHoverAssets)
+        const withComments = injectCommentsSection(withFooter, {
+          slug: item.permalink,
+          apiUrl: commentsApiUrl
+        })
+        html = injectToolHoverCards(withComments, toolHoverAssets)
         console.log(`✓ Radar custom HTML: ${outFile}`)
       } else {
         const rawGeneratedHtml = generateRadarPageHTML(item, css)
-        html = injectToolHoverCards(rawGeneratedHtml, toolHoverAssets)
+        const withComments = injectCommentsSection(rawGeneratedHtml, {
+          slug: item.permalink,
+          apiUrl: commentsApiUrl
+        })
+        html = injectToolHoverCards(withComments, toolHoverAssets)
         console.log(`✓ Radar generated: ${outFile}`)
       }
 

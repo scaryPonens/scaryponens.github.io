@@ -1,0 +1,344 @@
+:root {
+  --ec-bg: var(--ex-bg, var(--color-bg, #faf8f4));
+  --ec-surface: var(--ex-surface, var(--color-bg-secondary, #f2eee7));
+  --ec-input-bg: var(--ex-surface-raised, #ffffff);
+  --ec-text: var(--ex-text, var(--color-text, #1c1a17));
+  --ec-muted: var(--ex-muted, var(--color-text-secondary, #4a453e));
+  --ec-faint: var(--ex-faint, var(--color-text-faint, #7c6f64));
+  --ec-rule: var(--ex-rule, var(--color-rule, #282828));
+  --ec-border: var(--ex-border, var(--color-border, #dfd9ce));
+  --ec-accent: var(--color-accent, #af3a03);
+  --ec-error: #9d0006;
+  --ec-author-fg: var(--ex-draft-fg, var(--color-draft-fg, #a34207));
+  --ec-author-border: var(--ex-draft-border, var(--color-draft-border, rgba(175, 58, 3, 0.34)));
+  --ec-author-bg: var(--ex-draft-bg, var(--color-draft-bg, rgba(175, 58, 3, 0.065)));
+}
+
+:root.dark,
+:root[data-theme="dark"] {
+  --ec-bg: var(--ex-bg, var(--color-bg, #282828));
+  --ec-surface: var(--ex-surface, var(--color-bg-secondary, #32302f));
+  --ec-input-bg: var(--ex-surface-raised, #1d2021);
+  --ec-text: var(--ex-text, var(--color-text, #ebdbb2));
+  --ec-muted: var(--ex-muted, var(--color-text-secondary, #d5c4a1));
+  --ec-faint: var(--ex-faint, var(--color-text-faint, #a89984));
+  --ec-rule: var(--ex-rule, var(--color-rule, #7c6f64));
+  --ec-border: var(--ex-border, var(--color-border, #504945));
+  --ec-accent: var(--color-accent, #fe8019);
+  --ec-error: #fb4934;
+  --ec-author-fg: var(--ex-draft-fg, var(--color-draft-fg, #f09a3e));
+  --ec-author-border: var(--ex-draft-border, var(--color-draft-border, rgba(240, 154, 62, 0.36)));
+  --ec-author-bg: var(--ex-draft-bg, var(--color-draft-bg, rgba(240, 154, 62, 0.09)));
+}
+
+:root[data-theme="light"] {
+  --ec-bg: #faf8f4;
+  --ec-surface: #f2eee7;
+  --ec-input-bg: #ffffff;
+  --ec-text: #1c1a17;
+  --ec-muted: #4a453e;
+  --ec-faint: #7c6f64;
+  --ec-rule: #282828;
+  --ec-border: #dfd9ce;
+  --ec-accent: #af3a03;
+  --ec-error: #9d0006;
+  --ec-author-fg: #a34207;
+  --ec-author-border: rgba(175, 58, 3, 0.34);
+  --ec-author-bg: rgba(175, 58, 3, 0.065);
+}
+
+.entry-comments[hidden],
+.entry-comments [hidden] {
+  display: none !important;
+}
+
+.entry-comments {
+  margin-top: 2.75rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--ec-border);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--ec-text);
+}
+
+.entry-comments-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 1.1rem;
+}
+
+.entry-comments-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.markdown-body .entry-comments-kicker,
+.entry-comments .entry-comments-kicker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-variation-settings: normal;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ec-faint);
+}
+
+.entry-comments-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.45rem;
+  padding: 0.14rem 0.42rem;
+  border-radius: 3px;
+  border: 1px solid var(--ec-border);
+  background: var(--ec-surface);
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ec-muted);
+}
+
+.entry-comments-preview-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.44rem;
+  border-radius: 3px;
+  border: 1px solid var(--ec-author-border);
+  background: var(--ec-author-bg);
+  color: var(--ec-author-fg);
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.entry-comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.entry-comments-list:empty {
+  display: none;
+}
+
+.entry-comment-item {
+  padding: 0.85rem 1rem;
+  border-radius: 5px;
+  border: 1px solid var(--ec-border);
+  background: var(--ec-surface);
+}
+
+.entry-comment-item.is-author {
+  border-left: 2px solid var(--ec-author-fg);
+}
+
+.entry-comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.42rem;
+}
+
+.entry-comment-who {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.entry-comment-author {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ec-text);
+}
+
+.entry-comment-badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.42rem;
+  border-radius: 3px;
+  border: 1px solid var(--ec-author-border);
+  background: var(--ec-author-bg);
+  color: var(--ec-author-fg);
+  white-space: nowrap;
+}
+
+.entry-comment-date {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--ec-faint);
+}
+
+.markdown-body .entry-comment-body,
+.entry-comment-body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ec-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.entry-comments-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.05rem;
+  border-radius: 5px;
+  border: 1px solid var(--ec-border);
+  background: var(--ec-surface);
+}
+
+.entry-comments-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.entry-comments-label {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ec-faint);
+}
+
+.entry-comments-input,
+.entry-comments-textarea {
+  width: 100%;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ec-text);
+  background: var(--ec-input-bg);
+  border: 1px solid var(--ec-border);
+  border-radius: 4px;
+  padding: 0.52rem 0.68rem;
+  transition: border-color 0.15s ease;
+}
+
+.entry-comments-input {
+  max-width: 280px;
+}
+
+.entry-comments-textarea {
+  resize: vertical;
+  min-height: 82px;
+}
+
+.entry-comments-input:focus,
+.entry-comments-textarea:focus {
+  outline: 2px solid var(--ec-accent);
+  outline-offset: 1px;
+  border-color: var(--ec-accent);
+}
+
+.entry-comments-hp {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.entry-comments-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 0.85rem;
+}
+
+.entry-comments-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: 0.54rem 0.95rem;
+  border-radius: 3px;
+  border: 1px solid var(--ec-text);
+  background: var(--ec-text);
+  color: var(--ec-bg);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.entry-comments-submit:hover:not(:disabled) {
+  background: var(--ec-accent);
+  border-color: var(--ec-accent);
+  color: #faf8f4;
+}
+
+.entry-comments-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.markdown-body .entry-comments-feedback,
+.entry-comments-feedback {
+  margin: 0;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ec-muted);
+}
+
+.markdown-body .entry-comments-feedback.is-error,
+.entry-comments-feedback.is-error {
+  color: var(--ec-error);
+}
+
+.markdown-body .entry-comments-paused,
+.entry-comments-paused {
+  margin: 0;
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--ec-faint);
+}
+
+@media (max-width: 640px) {
+  .entry-comments {
+    margin-top: 2.15rem;
+    padding-top: 1.35rem;
+  }
+
+  .entry-comments-input {
+    max-width: 100%;
+    font-size: 16px;
+  }
+
+  .entry-comments-textarea {
+    font-size: 16px;
+  }
+}

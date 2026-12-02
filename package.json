@@ -12,7 +12,8 @@
     "test:thought-sync": "node scripts/test-thought-sync.mjs",
     "test:radar": "node scripts/test-radar-build.mjs",
     "test:seo-analytics": "node scripts/test-seo-analytics.mjs",
-    "test": "npm run test:thought-sync && npm run test:radar && npm run test:seo-analytics",
+    "test:comments": "node scripts/test-comments.mjs",
+    "test": "npm run test:thought-sync && npm run test:radar && npm run test:seo-analytics && npm run test:comments",
     "build:content": "node scripts/build-thoughts.js && node scripts/build-projects.js && node scripts/build-radar.js && node scripts/build-now.js && node scripts/build-feed.js && node scripts/build-og.js && node scripts/build-sitemap.js && node scripts/build-404.js",
     "build": "npm run build:content && vite build",
     "preview": "vite preview"
@@ -35,6 +36,7 @@
     "gray-matter": "^4.0.3",
     "highlight.js": "^11.9.0",
     "marked": "^11.1.1",
+    "playwright": "^1.65.2",
     "rollup": "^4.59.0",
     "satori": "^0.64.3",
     "vite": "^7.3.1"

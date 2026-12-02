@@ -34,12 +34,6 @@ export function generateHTML(
   slug,
   { unlisted = false, excerpt = '', filename = null } = {}
 ) {
-  const GISCUS_REPO = 'scaryPonens/scaryponens.github.io'
-  const GISCUS_REPO_ID = 'MDEwOlJlcG9zaXRvcnk1ODIxMzc2MQ=='
-  const GISCUS_CATEGORY = 'Comments'
-  const GISCUS_CATEGORY_ID = 'DIC_kwDOA3hFgc4C1xNm'
-  const GISCUS_MAPPING = 'pathname'
-
   const robotsMeta = unlisted ? '\n  <meta name="robots" content="noindex">' : ''
   const outFilename = filename || `${slug}.html`
   const canonicalUrl = `${SITE_BASE}/projects/${outFilename}`
@@ -77,26 +71,6 @@ ${themeInitScriptHtml()}
 ${standaloneTopbarHtml('/')}
 ${content}
 ${entryFooterHtml({ slug })}
-    <div class="comments-section">
-      <h2>Comments</h2>
-      <div class="giscus-container"></div>
-      <script src="https://giscus.app/client.js"
-        data-repo="${GISCUS_REPO}"
-        data-repo-id="${GISCUS_REPO_ID}"
-        data-category="${GISCUS_CATEGORY}"
-        data-category-id="${GISCUS_CATEGORY_ID}"
-        data-mapping="${GISCUS_MAPPING}"
-        data-strict="0"
-        data-reactions-enabled="1"
-        data-emit-metadata="0"
-        data-input-position="top"
-        data-theme="preferred_color_scheme"
-        data-lang="en"
-        data-loading="lazy"
-        crossorigin="anonymous"
-        async>
-      </script>
-    </div>
   </div>
 ${copyPermalinkScriptHtml()}
 ${themeToggleScriptHtml()}

@@ -1,0 +1,25 @@
+{
+  "name": "@reubenpeterpaul/comments-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Login-free reader comments service (Hono + node:sqlite WAL + HMAC Telegram moderation) for reubenpeterpaul.com",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "start": "node --disable-warning=ExperimentalWarning dist/index.js",
+    "dev": "npm run build && node --disable-warning=ExperimentalWarning dist/index.js",
+    "test": "npm run build && npm run typecheck && node --disable-warning=ExperimentalWarning --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "typescript": "^5.8.3"
+  }
+}
