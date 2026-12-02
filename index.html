@@ -39,7 +39,7 @@
               if (card && card.id) slug = card.id.replace(/^radar-/, '');
             }
             if (!slug && window.location && window.location.pathname) {
-              var m = window.location.pathname.match(/^\/radar\/([^/?#]+?)(?:\.html)?$/);
+              var m = window.location.pathname.match(/^\/(?:radar|blog|projects)\/([^/?#]+?)(?:\.html)?$/);
               if (m) slug = m[1];
             }
             if (slug && typeof window.gtag === 'function') {
@@ -63,6 +63,12 @@
             return;
           }
           if (link.closest('.hero-nav, .standalone-topbar, .topbar')) return;
+          if (/(?:^|\/)feed\.xml(?:[?#]|$)/i.test(rawHref)) {
+            if (typeof window.gtag === 'function') {
+              window.gtag('event', 'reply_click', { channel: 'rss', surface: surface });
+            }
+            return;
+          }
           if (!/^https?:\/\//i.test(rawHref)) return;
           try {
             var parsed = new URL(rawHref, (window.location && window.location.origin) || 'https://reubenpeterpaul.com');

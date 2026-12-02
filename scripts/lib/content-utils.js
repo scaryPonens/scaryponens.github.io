@@ -1,6 +1,7 @@
 import { readdir, readFile, mkdir, copyFile, stat } from 'fs/promises'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
+import * as cheerio from 'cheerio'
 import { marked } from 'marked'
 import hljs from 'highlight.js'
 import dotenv from 'dotenv'
@@ -197,7 +198,7 @@ ${indent}          var card = copyBtn.closest('article[id^="radar-"]');
 ${indent}          if (card && card.id) slug = card.id.replace(/^radar-/, '');
 ${indent}        }
 ${indent}        if (!slug && window.location && window.location.pathname) {
-${indent}          var m = window.location.pathname.match(/^\\/radar\\/([^/?#]+?)(?:\\.html)?$/);
+${indent}          var m = window.location.pathname.match(/^\\/(?:radar|blog|projects)\\/([^/?#]+?)(?:\\.html)?$/);
 ${indent}          if (m) slug = m[1];
 ${indent}        }
 ${indent}        if (slug && typeof window.gtag === 'function') {
@@ -221,6 +222,12 @@ ${indent}        }
 ${indent}        return;
 ${indent}      }
 ${indent}      if (link.closest('.hero-nav, .standalone-topbar, .topbar')) return;
+${indent}      if (/(?:^|\\/)feed\\.xml(?:[?#]|$)/i.test(rawHref)) {
+${indent}        if (typeof window.gtag === 'function') {
+${indent}          window.gtag('event', 'reply_click', { channel: 'rss', surface: surface });
+${indent}        }
+${indent}        return;
+${indent}      }
 ${indent}      if (!/^https?:\\/\\//i.test(rawHref)) return;
 ${indent}      try {
 ${indent}        var parsed = new URL(rawHref, (window.location && window.location.origin) || 'https://reubenpeterpaul.com');
@@ -240,10 +247,16 @@ ${indent}  })();
 ${indent}</script>`
 }
 
+const EXISTING_ORCA_GA_BLOCK_RE =
+  /([ \t]*)(?:<!--\s*Google tag \(gtag\.js\)\s*-->\s*\r?\n[ \t]*)?<script\s+data-orca-ga4>[\s\S]*?<\/script>/i
+
 const UNCONDITIONAL_GA_BLOCK_RE =
   /([ \t]*)(?:<!--\s*Google tag \(gtag\.js\)\s*-->\s*\r?\n[ \t]*)?<script[^>]*src=["']https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-ZEZGNBEQJF["'][^>]*><\/script>\s*<script>[\s\S]*?gtag\(\s*['"]config['"]\s*,\s*['"]G-ZEZGNBEQJF['"]\s*\)\s*;?\s*<\/script>/i
 
 export function injectGoogleAnalytics(rawHtml) {
+  if (EXISTING_ORCA_GA_BLOCK_RE.test(rawHtml)) {
+    return rawHtml.replace(EXISTING_ORCA_GA_BLOCK_RE, (_, indent = '  ') => googleAnalyticsHeadHtml(indent))
+  }
   if (rawHtml.includes('data-orca-ga4')) {
     return rawHtml
   }
@@ -270,6 +283,7 @@ export function socialMetaHeadHtml({
   description,
   url,
   imageUrl,
+  includeCanonical = true,
   indent = '  '
 }) {
   const safeTitle = escapeHtml(title || siteName)
@@ -277,9 +291,13 @@ export function socialMetaHeadHtml({
   const safeSite = escapeHtml(siteName)
   const safeUrl = escapeHtml(url)
   const safeImg = escapeHtml(imageUrl)
-  return [
-    `${indent}<meta name="description" content="${safeDesc}">`,
-    `${indent}<link rel="canonical" href="${safeUrl}">`,
+  const tags = [
+    `${indent}<meta name="description" content="${safeDesc}">`
+  ]
+  if (includeCanonical && url) {
+    tags.push(`${indent}<link rel="canonical" href="${safeUrl}">`)
+  }
+  tags.push(
     `${indent}<meta property="og:type" content="${escapeHtml(type)}">`,
     `${indent}<meta property="og:site_name" content="${safeSite}">`,
     `${indent}<meta property="og:title" content="${safeTitle}">`,
@@ -292,7 +310,8 @@ export function socialMetaHeadHtml({
     `${indent}<meta name="twitter:title" content="${safeTitle}">`,
     `${indent}<meta name="twitter:description" content="${safeDesc}">`,
     `${indent}<meta name="twitter:image" content="${safeImg}">`
-  ].join('\n')
+  )
+  return tags.join('\n')
 }
 
 export function injectSocialMeta(
@@ -434,14 +453,60 @@ export function themeToggleScriptHtml() {
   </script>`
 }
 
-export function entryFooterHtml() {
+export function copyPermalinkScriptHtml() {
+  return `  <script data-copy-permalink-init>
+    (function() {
+      if (window.__orcaCopyPermalinkBound || typeof document === 'undefined' || !document.addEventListener) return;
+      window.__orcaCopyPermalinkBound = true;
+      document.addEventListener('click', function(ev) {
+        var target = ev && ev.target;
+        if (target && target.nodeType === 3) target = target.parentElement;
+        if (!target || typeof target.closest !== 'function') return;
+        var btn = target.closest('[data-copy-permalink]');
+        if (!btn) return;
+        var url = (window.location && window.location.origin ? window.location.origin : 'https://reubenpeterpaul.com') +
+          ((window.location && window.location.pathname) || '/');
+        if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).catch(function() {});
+        } else if (document.createElement && document.body) {
+          try {
+            var input = document.createElement('textarea');
+            input.value = url;
+            input.setAttribute('readonly', '');
+            input.style.position = 'absolute';
+            input.style.left = '-9999px';
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            document.body.removeChild(input);
+          } catch (e) {}
+        }
+        var origLabel = btn.getAttribute('data-orig-label') || btn.textContent || 'Copy link';
+        btn.setAttribute('data-orig-label', origLabel);
+        btn.textContent = 'Copied';
+        if (btn.classList) btn.classList.add('is-copied');
+        if (btn.__copyTimer) clearTimeout(btn.__copyTimer);
+        btn.__copyTimer = setTimeout(function() {
+          btn.textContent = origLabel;
+          if (btn.classList) btn.classList.remove('is-copied');
+        }, 1800);
+      });
+    })();
+  </script>`
+}
+
+export function entryFooterHtml({ slug = null, includeCopyLink = true } = {}) {
+  const slugAttr = slug ? ` data-item-slug="${escapeHtml(slug)}"` : ''
+  const copyMarkup = includeCopyLink
+    ? `        <button type="button" class="entry-copy-btn" data-copy-permalink${slugAttr}>Copy link</button>\n        <span class="entry-footer-sep" aria-hidden="true">·</span>\n`
+    : ''
   return `    <footer class="entry-footer">
       <p>
         Have a note or counterpoint? Reply on <a href="https://www.linkedin.com/in/reubenpeterpaul/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
         or by <a href="mailto:reuben.peterpaul@protonmail.com">email</a>.
       </p>
       <div class="entry-footer-links">
-        <a href="/feed.xml">RSS</a>
+${copyMarkup}        <a href="/feed.xml">RSS</a>
         <span class="entry-footer-sep" aria-hidden="true">·</span>
         <a href="https://github.com/scaryponens" target="_blank" rel="noopener noreferrer">GitHub</a>
         <span class="entry-footer-sep" aria-hidden="true">·</span>
@@ -450,4 +515,127 @@ export function entryFooterHtml() {
         <a href="mailto:reuben.peterpaul@protonmail.com">Email</a>
       </div>
     </footer>`
+}
+
+const STANDALONE_FOOTER_ENHANCED_CSS = `  <style data-entry-footer-enhanced>
+    .foot-actions,
+    .entry-footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.35rem 0.55rem;
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: var(--ex-faint, var(--color-text-faint, #7c6f64));
+    }
+    .foot-actions {
+      flex-basis: 100%;
+      margin-top: 2px;
+    }
+    .foot-actions a {
+      color: var(--ex-text, var(--color-text, #1c1a17));
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+      text-decoration-color: var(--ex-border, var(--color-border, #dfd9ce));
+      transition: color 0.15s ease, text-decoration-color 0.15s ease;
+    }
+    .foot-actions a:hover {
+      color: var(--ex-accent, var(--color-accent, #af3a03));
+      text-decoration-color: var(--ex-accent, var(--color-accent, #af3a03));
+    }
+    .entry-copy-btn {
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: inherit;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      color: var(--ex-text, var(--color-text, #1c1a17));
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+      text-decoration-color: var(--ex-border, var(--color-border, #dfd9ce));
+      transition: color 0.15s ease, text-decoration-color 0.15s ease;
+    }
+    .entry-copy-btn:hover,
+    .entry-copy-btn.is-copied {
+      color: var(--ex-accent, var(--color-accent, #af3a03));
+      text-decoration-color: var(--ex-accent, var(--color-accent, #af3a03));
+    }
+    .entry-footer-sep {
+      opacity: 0.6;
+    }
+  </style>`
+
+export function injectStandaloneFooterActions(rawHtml, { slug = null } = {}) {
+  if (rawHtml.includes('data-entry-footer-enhanced')) {
+    return rawHtml
+  }
+
+  const $ = cheerio.load(rawHtml)
+  const hasCopyBtn = $('.radar-copy-btn, #copy-permalink, [data-copy-permalink]').length > 0
+  const hasFooter = $('footer').length > 0
+  const hasFooterRss = $('footer a[href="/feed.xml"], footer a[href$="/feed.xml"]').length > 0
+  const hasFooterLinkedin = $('footer a[href*="linkedin.com"]').length > 0
+  const hasFooterEmail = $('footer a[href^="mailto:"]').length > 0
+
+  if (hasCopyBtn && hasFooter && hasFooterRss && hasFooterLinkedin && hasFooterEmail) {
+    return rawHtml
+  }
+
+  let out = rawHtml
+
+  const headCloseMatch = out.match(/<\/head>/i)
+  if (headCloseMatch && headCloseMatch.index !== undefined) {
+    out = out.slice(0, headCloseMatch.index) + `${STANDALONE_FOOTER_ENHANCED_CSS}\n` + out.slice(headCloseMatch.index)
+  }
+
+  const slugAttr = slug ? ` data-item-slug="${escapeHtml(slug)}"` : ''
+
+  if (hasFooter) {
+    const footerCloseIdx = out.toLowerCase().lastIndexOf('</footer>')
+    if (footerCloseIdx !== -1) {
+      const replyPrompt = !hasFooterLinkedin || !hasFooterEmail
+        ? `\n      <p data-entry-footer-reply>Have a note or counterpoint? Reply on <a href="https://www.linkedin.com/in/reubenpeterpaul/" target="_blank" rel="noopener noreferrer">LinkedIn</a> or by <a href="mailto:reuben.peterpaul@protonmail.com">email</a>.</p>`
+        : ''
+      const actionItems = []
+      if (!hasCopyBtn) {
+        actionItems.push(`<button type="button" class="entry-copy-btn" data-copy-permalink${slugAttr}>Copy link</button>`)
+      }
+      if (!hasFooterRss) {
+        actionItems.push('<a href="/feed.xml">RSS</a>')
+        actionItems.push('<a href="https://github.com/scaryponens" target="_blank" rel="noopener noreferrer">GitHub</a>')
+        actionItems.push('<a href="https://www.linkedin.com/in/reubenpeterpaul/" target="_blank" rel="noopener noreferrer">LinkedIn</a>')
+        actionItems.push('<a href="mailto:reuben.peterpaul@protonmail.com">Email</a>')
+      }
+      const actionsHtml = actionItems.length > 0
+        ? `\n      <div class="foot-actions" data-entry-footer-enhanced>\n        ${actionItems.join('\n        <span class="entry-footer-sep" aria-hidden="true">·</span>\n        ')}\n      </div>\n    `
+        : ''
+      out = out.slice(0, footerCloseIdx) + replyPrompt + actionsHtml + out.slice(footerCloseIdx)
+    }
+  } else {
+    const footerBlock = `\n${entryFooterHtml({ slug, includeCopyLink: !hasCopyBtn }).replace('<footer class="entry-footer">', '<footer class="entry-footer" data-entry-footer-enhanced>')}\n`
+    const mainCloseIdx = out.toLowerCase().lastIndexOf('</main>')
+    const bodyCloseIdx = out.toLowerCase().lastIndexOf('</body>')
+    const insertAt = mainCloseIdx !== -1 ? mainCloseIdx : bodyCloseIdx
+    if (insertAt !== -1) {
+      out = out.slice(0, insertAt) + footerBlock + out.slice(insertAt)
+    } else {
+      out = out + footerBlock
+    }
+  }
+
+  if (!hasCopyBtn && !out.includes('data-copy-permalink-init')) {
+    const bodyCloseIdx = out.toLowerCase().lastIndexOf('</body>')
+    const scriptBlock = `${copyPermalinkScriptHtml()}\n`
+    if (bodyCloseIdx !== -1) {
+      out = out.slice(0, bodyCloseIdx) + scriptBlock + out.slice(bodyCloseIdx)
+    } else {
+      out = out + `\n${scriptBlock}`
+    }
+  }
+
+  return out
 }

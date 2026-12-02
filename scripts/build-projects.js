@@ -17,6 +17,7 @@ import {
   themeInitScriptHtml,
   standaloneTopbarHtml,
   themeToggleScriptHtml,
+  copyPermalinkScriptHtml,
   entryFooterHtml
 } from './lib/content-utils.js'
 
@@ -75,7 +76,7 @@ ${themeInitScriptHtml()}
   <div class="markdown-body" data-article-slug="${escapeHtml(slug)}">
 ${standaloneTopbarHtml('/')}
 ${content}
-${entryFooterHtml()}
+${entryFooterHtml({ slug })}
     <div class="comments-section">
       <h2>Comments</h2>
       <div class="giscus-container"></div>
@@ -97,6 +98,7 @@ ${entryFooterHtml()}
       </script>
     </div>
   </div>
+${copyPermalinkScriptHtml()}
 ${themeToggleScriptHtml()}
 </body>
 </html>`

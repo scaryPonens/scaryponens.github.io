@@ -24,7 +24,10 @@ function BlogList() {
     <>
       <hr className="section-rule" />
       <section className="editorial-section" id="field-notes" aria-labelledby="field-notes-heading">
-        <p className="section-kicker">02 / FIELD NOTES</p>
+        <div className="section-kicker-row">
+          <p className="section-kicker">02 / FIELD NOTES</p>
+          <a href="/feed.xml" className="section-rss-pill" aria-label="Subscribe to Field Notes via RSS">RSS</a>
+        </div>
         <h2 id="field-notes-heading" className="section-heading">Longer arguments &amp; lessons.</h2>
         {!loading && blogs.length === 0 ? (
           <p className="empty-state">wow, such empty.</p>
