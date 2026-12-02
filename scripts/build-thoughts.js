@@ -22,7 +22,9 @@ import {
   themeToggleScriptHtml,
   copyPermalinkScriptHtml,
   entryFooterHtml,
-  injectStandaloneFooterActions
+  injectStandaloneFooterActions,
+  resolveCommentsApiUrl,
+  injectCommentsSection
 } from './lib/content-utils.js'
 
 const thoughtsDir = join(projectRoot, 'thoughts')
@@ -93,12 +95,6 @@ export function generateHTML(
   slug,
   { unlisted = false, status = null, excerpt = '', filename = null } = {}
 ) {
-  const GISCUS_REPO = 'scaryPonens/scaryponens.github.io'
-  const GISCUS_REPO_ID = 'MDEwOlJlcG9zaXRvcnk1ODIxMzc2MQ=='
-  const GISCUS_CATEGORY = 'Comments'
-  const GISCUS_CATEGORY_ID = 'DIC_kwDOA3hFgc4C1xNm'
-  const GISCUS_MAPPING = 'pathname'
-
   const robotsMeta = unlisted ? '\n  <meta name="robots" content="noindex">' : ''
   const draftBanner = status === 'draft'
     ? '\n    <div class="entry-status-row"><span class="draft-badge">DRAFT</span></div>'
@@ -139,26 +135,6 @@ ${themeInitScriptHtml()}
 ${standaloneTopbarHtml('/')}${draftBanner}
 ${content}
 ${entryFooterHtml({ slug })}
-    <div class="comments-section">
-      <h2>Comments</h2>
-      <div class="giscus-container"></div>
-      <script src="https://giscus.app/client.js"
-        data-repo="${GISCUS_REPO}"
-        data-repo-id="${GISCUS_REPO_ID}"
-        data-category="${GISCUS_CATEGORY}"
-        data-category-id="${GISCUS_CATEGORY_ID}"
-        data-mapping="${GISCUS_MAPPING}"
-        data-strict="0"
-        data-reactions-enabled="1"
-        data-emit-metadata="0"
-        data-input-position="top"
-        data-theme="preferred_color_scheme"
-        data-lang="en"
-        data-loading="lazy"
-        crossorigin="anonymous"
-        async>
-      </script>
-    </div>
   </div>
 ${copyPermalinkScriptHtml()}
 ${themeToggleScriptHtml()}
@@ -340,6 +316,7 @@ export async function buildThoughts() {
     console.log(`Processing ${entries.length} field note markdown file(s)...`)
 
     const blogManifest = []
+    const commentsApiUrl = resolveCommentsApiUrl()
 
     for (const entry of entries) {
       if (entry.draft || entry.archived) {
@@ -379,7 +356,13 @@ export async function buildThoughts() {
           imageUrl: ogImageUrl
         })
         const withFooter = injectStandaloneFooterActions(withSocial, { slug: entry.slug })
-        const enhancedCustomHtml = injectToolHoverCards(withFooter, toolHoverAssets)
+        const withComments = entry.unlisted
+          ? withFooter
+          : injectCommentsSection(withFooter, {
+              slug: `/blog/${entry.filename}`,
+              apiUrl: commentsApiUrl
+            })
+        const enhancedCustomHtml = injectToolHoverCards(withComments, toolHoverAssets)
         await writeFile(join(outputDir, entry.filename), enhancedCustomHtml, 'utf-8')
         await writeFile(join(publicBlogDir, entry.filename), enhancedCustomHtml, 'utf-8')
 
@@ -406,7 +389,13 @@ export async function buildThoughts() {
         excerpt: entry.excerpt,
         filename: entry.filename
       })
-      const html = injectToolHoverCards(rawGeneratedHtml, toolHoverAssets)
+      const withComments = entry.unlisted
+        ? rawGeneratedHtml
+        : injectCommentsSection(rawGeneratedHtml, {
+            slug: `/blog/${entry.filename}`,
+            apiUrl: commentsApiUrl
+          })
+      const html = injectToolHoverCards(withComments, toolHoverAssets)
 
       await writeFile(join(outputDir, entry.filename), html, 'utf-8')
       await writeFile(join(publicBlogDir, entry.filename), html, 'utf-8')

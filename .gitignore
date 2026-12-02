@@ -24,6 +24,12 @@ public/projects/*
 .env.local
 .env.*.local
 
+# Local SQLite databases
+services/comments/data
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

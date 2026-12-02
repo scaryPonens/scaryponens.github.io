@@ -31,6 +31,8 @@ jobs:
         run: npm ci
       
       - name: Build
+        env:
+          COMMENTS_API_URL: ${{ vars.COMMENTS_API_URL }}
         run: npm run build
       
       - name: Upload artifact
