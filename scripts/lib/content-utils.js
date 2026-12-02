@@ -651,7 +651,7 @@ export function injectStandaloneFooterActions(rawHtml, { slug = null } = {}) {
 export function commentsSectionHtml({ slug, apiUrl = '' }) {
   const safeSlug = escapeHtml(slug)
   const safeApi = escapeHtml(String(apiUrl || '').trim().replace(/\/+$/, ''))
-  return `    <section class="entry-comments" data-comments-section data-comments-slug="${safeSlug}" data-comments-api="${safeApi}" aria-labelledby="entry-comments-heading" hidden>
+  return `    <section class="entry-comments" data-comments-section data-nosnippet data-comments-slug="${safeSlug}" data-comments-api="${safeApi}" aria-labelledby="entry-comments-heading" hidden>
       <div class="entry-comments-head">
         <div class="entry-comments-title-group">
           <h2 id="entry-comments-heading" class="entry-comments-kicker">NOTES &amp; COUNTERPOINTS</h2>

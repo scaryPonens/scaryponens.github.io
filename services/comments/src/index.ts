@@ -2,13 +2,34 @@ import { pathToFileURL } from 'node:url'
 import { serve } from '@hono/node-server'
 import { getConnInfo } from '@hono/node-server/conninfo'
 import { createCommentsApp } from './app.js'
-import { ensureStorageReady, resolveConfig, type ServiceConfig } from './config.js'
+import {
+  ensureStorageReady,
+  extractTrustedClientIp,
+  resolveConfig,
+  type ServiceConfig
+} from './config.js'
 import { CommentsStore } from './db.js'
 
 export { createCommentsApp } from './app.js'
-export { ensureStorageReady, resolveConfig, isValidSlug, isOriginAllowed } from './config.js'
+export {
+  ensureStorageReady,
+  extractTrustedClientIp,
+  resolveConfig,
+  isValidSlug,
+  isOriginAllowed
+} from './config.js'
 export { CommentsStore } from './db.js'
-export { buildSignedModUrl, hashClientIp, signModParams, verifyModParams } from './hmac.js'
+export {
+  buildCommentModerationLinks,
+  buildSignedModUrl,
+  countLeadingZeroBits,
+  hashClientIp,
+  issueFormToken,
+  signModParams,
+  verifyFormToken,
+  verifyModParams,
+  verifyPowSolution
+} from './hmac.js'
 
 export function startCommentsServer(
   env: NodeJS.ProcessEnv = process.env,
@@ -26,20 +47,18 @@ export function startCommentsServer(
     config,
     store,
     resolveClientIp: c => {
-      const xff = c.req.header('x-forwarded-for')
-      if (xff) {
-        const first = xff.split(',')[0]?.trim()
-        if (first) return first
-      }
-      const realIp = c.req.header('x-real-ip')?.trim()
-      if (realIp) return realIp
+      let remoteAddress: string | null = null
       try {
         const info = getConnInfo(c)
-        if (info?.remote?.address) return info.remote.address
+        remoteAddress = info?.remote?.address || null
       } catch {
         // Fallback when called via app.request() in memory
       }
-      return '127.0.0.1'
+      return extractTrustedClientIp({
+        xRealIp: c.req.header('x-real-ip'),
+        xForwardedFor: c.req.header('x-forwarded-for'),
+        remoteAddress
+      })
     }
   })
 
@@ -85,7 +104,10 @@ export function startCommentsServerAsync(env: NodeJS.ProcessEnv = process.env): 
   return new Promise((resolve, reject) => {
     try {
       const handle = startCommentsServer(env, info => {
-        const host = (env.HOST || '127.0.0.1').trim() === '0.0.0.0' ? '127.0.0.1' : (env.HOST || '127.0.0.1').trim()
+        const host =
+          (env.HOST || '127.0.0.1').trim() === '0.0.0.0'
+            ? '127.0.0.1'
+            : (env.HOST || '127.0.0.1').trim()
         resolve({
           port: info.port,
           apiUrl: `http://${host}:${info.port}`,

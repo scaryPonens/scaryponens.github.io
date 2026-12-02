@@ -13,6 +13,10 @@ export interface ServiceConfig {
   publicBaseUrl: string
   hmacSecret: string
   adminToken: string
+  botApiToken: string
+  orcaWebhookUrl: string
+  powBits: number
+  burstLimit5m: number
   telegramBotToken: string
   telegramChatId: string
   allowedSlugs: Set<string> | null
@@ -52,6 +56,21 @@ export function resolveConfig(env: NodeJS.ProcessEnv = process.env): ServiceConf
   const hmacSecret = rawHmacSecret || 'dev-local-hmac-secret-not-for-production'
 
   const adminToken = (env.ADMIN_TOKEN || '').trim()
+  const botApiToken = (env.BOT_API_TOKEN || '').trim()
+  const orcaWebhookUrl = (env.ORCA_WEBHOOK_URL || '').trim()
+
+  const rawPowBits = (env.POW_BITS ?? '').trim()
+  const powBits = rawPowBits !== '' ? Number(rawPowBits) : isProduction ? 16 : 0
+  if (!Number.isInteger(powBits) || powBits < 0 || powBits > 28) {
+    throw new Error(`Invalid POW_BITS value: ${env.POW_BITS}`)
+  }
+
+  const rawBurstLimit = (env.BURST_LIMIT_5M ?? '').trim()
+  const burstLimit5m = rawBurstLimit !== '' ? Number(rawBurstLimit) : 12
+  if (!Number.isInteger(burstLimit5m) || burstLimit5m < 1) {
+    throw new Error(`Invalid BURST_LIMIT_5M value: ${env.BURST_LIMIT_5M}`)
+  }
+
   const telegramBotToken = (env.TELEGRAM_BOT_TOKEN || '').trim()
   const telegramChatId = (env.TELEGRAM_CHAT_ID || '').trim()
 
@@ -77,6 +96,10 @@ export function resolveConfig(env: NodeJS.ProcessEnv = process.env): ServiceConf
     publicBaseUrl,
     hmacSecret,
     adminToken,
+    botApiToken,
+    orcaWebhookUrl,
+    powBits,
+    burstLimit5m,
     telegramBotToken,
     telegramChatId,
     allowedSlugs
@@ -139,4 +162,29 @@ export function isOriginAllowed(origin: string | undefined | null, config: Servi
     }
   }
   return false
+}
+
+export function extractTrustedClientIp(headers: {
+  xRealIp?: string | null
+  xForwardedFor?: string | null
+  remoteAddress?: string | null
+}): string {
+  const realIp = headers.xRealIp?.trim()
+  if (realIp) return realIp
+
+  const xff = headers.xForwardedFor
+  if (xff) {
+    const parts = xff
+      .split(',')
+      .map(part => part.trim())
+      .filter(Boolean)
+    if (parts.length > 0) {
+      return parts[parts.length - 1]!
+    }
+  }
+
+  const remote = headers.remoteAddress?.trim()
+  if (remote) return remote
+
+  return '127.0.0.1'
 }

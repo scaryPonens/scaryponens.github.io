@@ -93,11 +93,13 @@ async function startEphemeralCommentsService(serviceMod, dbPath, hmacSecret) {
     NODE_ENV: 'development',
     HOST: '127.0.0.1',
     PORT: '0',
+    POW_BITS: '0',
     COMMENTS_DB_PATH: dbPath,
     ALLOWED_ORIGIN: 'https://reubenpeterpaul.com',
     SITE_BASE_URL: 'https://reubenpeterpaul.com',
     HMAC_SECRET: hmacSecret,
-    ADMIN_TOKEN: 'e2e-admin-token-0123456789'
+    ADMIN_TOKEN: 'e2e-admin-token-0123456789',
+    BOT_API_TOKEN: 'e2e-bot-token-0123456789'
   })
 }
 
@@ -122,7 +124,7 @@ async function main() {
   }
   console.log(`   ✓ Checked ${allDistFiles.length} built files — zero giscus references`)
 
-  console.log('2. Verifying data-comments-section injection on listed /blog & /radar pages and strict exclusion elsewhere...')
+  console.log('2. Verifying data-comments-section + data-nosnippet injection on listed /blog & /radar pages and strict exclusion elsewhere...')
   const [thoughts, radarItems] = await Promise.all([parseThoughts(), parseRadar()])
   const listedThoughts = thoughts.filter(
     e => !e.draft && !e.archived && !e.unlisted && !e.external_url && e.filename
@@ -139,6 +141,7 @@ async function main() {
       const $ = cheerio.load(html)
       const sec = $('[data-comments-section]')
       assert.equal(sec.length, 1, `Missing data-comments-section in ${htmlPath}`)
+      assert(sec.attr('data-nosnippet') !== undefined, `Missing data-nosnippet in ${htmlPath}`)
       assert.equal(sec.attr('data-comments-slug'), `/blog/${entry.filename}`)
       assert(sec.attr('hidden') !== undefined, `data-comments-section must start hidden in ${htmlPath}`)
       assert.equal($('head style[data-entry-comments]').length, 1, `Missing comments style in ${htmlPath}`)
@@ -162,6 +165,7 @@ async function main() {
       const $ = cheerio.load(html)
       const sec = $('[data-comments-section]')
       assert.equal(sec.length, 1, `Missing data-comments-section in ${htmlPath}`)
+      assert(sec.attr('data-nosnippet') !== undefined, `Missing data-nosnippet in ${htmlPath}`)
       assert.equal(sec.attr('data-comments-slug'), item.permalink)
       assert(sec.attr('hidden') !== undefined, `data-comments-section must start hidden in ${htmlPath}`)
     }
@@ -174,7 +178,6 @@ async function main() {
     }
   }
 
-  // Verify excluded pages NEVER contain data-comments-section
   const excludedPaths = [
     join(distDir, 'index.html'),
     join(distDir, '404.html'),
@@ -190,7 +193,6 @@ async function main() {
     )
   }
 
-  // Verify unlisted thought does NOT receive comments injection (while Markdown listed thought DOES)
   const unlistedRaw = generateThoughtHTML('Unlisted Note', '<p>Body</p>', '', 'unlisted-note', {
     unlisted: true,
     filename: 'unlisted-note.html'
@@ -203,9 +205,9 @@ async function main() {
     }),
     { slug: '/blog/listed-note.html', apiUrl: 'https://comments.reubenpeterpaul.com' }
   )
-  assert(listedMdHtml.includes('data-comments-section'), 'Listed Markdown note must receive comments')
+  assert(listedMdHtml.includes('data-comments-section') && listedMdHtml.includes('data-nosnippet'))
   console.log(
-    `   ✓ Verified ${listedThoughts.length} Field Notes + ${publishedRadar.length} Radar pages injected; /, 404, /projects/*, and unlisted excluded`
+    `   ✓ Verified ${listedThoughts.length} Field Notes + ${publishedRadar.length} Radar pages carry data-comments-section + data-nosnippet`
   )
 
   console.log('3. Running full-stack headless Chromium E2E against real services/comments SQLite WAL server...')
@@ -219,7 +221,6 @@ async function main() {
   let browser = null
 
   try {
-    // Rebuild dist/ wired to the real ephemeral comments API URL
     await execFileAsync('npm', ['run', 'build'], {
       cwd: projectRoot,
       env: { ...process.env, COMMENTS_API_URL: apiSrv.apiUrl }
@@ -228,7 +229,7 @@ async function main() {
     siteSrv = await startStaticServer(distDir)
     browser = await chromium.launch({ headless: true })
 
-    // 3a. Field Note (Gruvbox Dark): Guest comment + GA4 event + Author reply + Screenshot
+    // 3a. Field Note (Gruvbox Dark): Guest comment + 1-URL quarantine check + GA4 event + Author reply + Screenshot
     const darkContext = await browser.newContext({
       viewport: { width: 1280, height: 900 },
       deviceScaleFactor: 2,
@@ -249,7 +250,8 @@ async function main() {
       }
     })
 
-    await blogPage.goto(`${siteSrv.baseUrl}/blog/20261126-orca-bots-on-our-behalf.html`, {
+    const blogSlug = '/blog/20261126-orca-bots-on-our-behalf.html'
+    await blogPage.goto(`${siteSrv.baseUrl}${blogSlug}`, {
       waitUntil: 'networkidle'
     })
     const commentsSection = blogPage.locator('[data-comments-section]')
@@ -261,7 +263,7 @@ async function main() {
       'On utility jumpboxes, ambient SSH and cloud CLI credentials in the user shell are the exact boundary we had to split before running unattended jobs.'
     )
 
-    // Satisfy real 3-second minimum dwell gate
+    // Satisfy server-signed formToken 3-second minimum dwell gate
     await blogPage.waitForTimeout(3150)
     await blogPage.click('[data-comments-submit]')
 
@@ -271,11 +273,21 @@ async function main() {
       await firstCommentItem.locator('.entry-comment-author').textContent(),
       'Elena Rostova'
     )
-    assert(
-      (await firstCommentItem.locator('.entry-comment-body').textContent()).includes(
-        'ambient SSH and cloud CLI credentials'
-      )
+    assert.equal(await blogPage.locator('[data-comments-count]').textContent(), '1')
+
+    // Verify refreshed formToken + 1-URL hybrid quarantine notice in browser (202 held for review, not appended live)
+    await blogPage.waitForTimeout(3150)
+    await blogPage.fill('input[name="authorName"]', 'Tariq Hassan')
+    await blogPage.fill(
+      'textarea[name="body"]',
+      'Related writeup on SSH agent forwarding: https://orca.dev/security'
     )
+    await blogPage.click('[data-comments-submit]')
+    await blogPage.waitForFunction(() => {
+      const fb = document.querySelector('[data-comments-feedback]')
+      return fb && !fb.hidden && /held briefly/i.test(fb.textContent || '')
+    })
+    // Count stays 1 because the 1-URL note is quarantined until approved
     assert.equal(await blogPage.locator('[data-comments-count]').textContent(), '1')
 
     const dataLayerEvents = await blogPage.evaluate(() =>
@@ -286,22 +298,22 @@ async function main() {
         ev =>
           ev[0] === 'event' &&
           ev[1] === 'comment_submitted' &&
-          ev[2]?.item_slug === '/blog/20261126-orca-bots-on-our-behalf.html'
+          ev[2]?.item_slug === blogSlug
       ),
       `Expected comment_submitted in window.dataLayer, got ${JSON.stringify(dataLayerEvents)}`
     )
     assert.equal(gaRequests.length, 0, 'Must make zero GA4 network requests on 127.0.0.1')
     assert.equal(blogErrors.length, 0, `Unexpected page errors: ${blogErrors.join('; ')}`)
 
-    // Publish an author reply on the Field Note via signed /mod POST so dark screenshot shows reader + AUTHOR reply + form
-    const blogCommentsInDb = apiSrv.store.listLiveBySlug('/blog/20261126-orca-bots-on-our-behalf.html')
+    // Publish an author reply on the Field Note via signed /mod POST
+    const blogCommentsInDb = apiSrv.store.listLiveBySlug(blogSlug)
     assert.equal(blogCommentsInDb.length, 1)
     const blogReplyUrl = serviceMod.buildSignedModUrl(
       apiSrv.apiUrl,
       {
         action: 'reply',
         id: blogCommentsInDb[0].id,
-        slug: '/blog/20261126-orca-bots-on-our-behalf.html'
+        slug: blogSlug
       },
       hmacSecret
     )
@@ -338,10 +350,19 @@ async function main() {
     await blogPage.waitForTimeout(100)
     await blogPage.screenshot({ path: '/tmp/comments-dark-blog.png' })
     await darkContext.close()
-    console.log('   ✓ Verified Field Note guest post, GA4 dataLayer event, AUTHOR reply, and captured /tmp/comments-dark-blog.png')
+    console.log('   ✓ Verified Field Note formToken guest post, 1-URL quarantine notice, GA4 event, AUTHOR reply, & /tmp/comments-dark-blog.png')
 
     // 3b. Mobile /mod 1-tap moderation & Reply-as-Reuben card (390×844) + Warm Paper light Radar page
     const radarSlug = '/radar/anthropic-encryption-rumor.html'
+    const seedFormToken = serviceMod.issueFormToken(
+      {
+        slug: radarSlug,
+        ipHash: serviceMod.hashClientIp('127.0.0.1', hmacSecret),
+        issuedAtMs: Date.now() - 6_000,
+        powBits: 0
+      },
+      hmacSecret
+    )
     const seedRadarGuest = await fetch(`${apiSrv.apiUrl}/comments`, {
       method: 'POST',
       headers: {
@@ -353,7 +374,8 @@ async function main() {
         authorName: 'Marcus Vance',
         body: 'Useful reality check — half my engineering group chat thought RSA-2048 had fallen over Thanksgiving.',
         website: '',
-        openedAtMs: Date.now() - 6000
+        formToken: seedFormToken,
+        powNonce: ''
       })
     })
     assert.equal(seedRadarGuest.status, 201)
@@ -380,7 +402,6 @@ async function main() {
       await modPage.locator('textarea[name="body"]').inputValue(),
       '@Marcus Vance '
     )
-    // Verify GET /mod did not mutate DB
     assert.equal(apiSrv.store.listLiveBySlug(radarSlug).length, 1)
 
     await modPage.fill(
@@ -396,7 +417,6 @@ async function main() {
     assert((await modPage.locator('h1').textContent()).includes('Author reply published'))
     await mobileModContext.close()
 
-    // Open Radar page in Warm Paper light mode and verify AUTHOR badge + capture /tmp/comments-light-radar.png
     const lightContext = await browser.newContext({
       viewport: { width: 1280, height: 900 },
       deviceScaleFactor: 2,
@@ -454,7 +474,7 @@ async function main() {
     const offlineErrors = []
     offlinePage.on('pageerror', err => offlineErrors.push(err.message))
 
-    await offlinePage.goto(`${siteSrv.baseUrl}/blog/20261126-orca-bots-on-our-behalf.html`, {
+    await offlinePage.goto(`${siteSrv.baseUrl}${blogSlug}`, {
       waitUntil: 'networkidle'
     })
     const sectionDisplay = await offlinePage.evaluate(() => {
@@ -481,7 +501,7 @@ async function main() {
     })
     const previewContext = await browser.newContext({ viewport: { width: 1280, height: 800 } })
     const previewPage = await previewContext.newPage()
-    await previewPage.goto(`${siteSrv.baseUrl}/blog/20261126-orca-bots-on-our-behalf.html`, {
+    await previewPage.goto(`${siteSrv.baseUrl}${blogSlug}`, {
       waitUntil: 'networkidle'
     })
     await previewPage.locator('[data-comments-section]').waitFor({ state: 'visible', timeout: 5000 })
@@ -500,7 +520,6 @@ async function main() {
     await previewContext.close()
     console.log('   ✓ Verified localhost sessionStorage LOCAL PREVIEW mode when COMMENTS_API_URL is empty')
 
-    // Verify all 3 screenshots exist and are non-empty PNGs
     for (const shot of [
       '/tmp/comments-dark-blog.png',
       '/tmp/comments-light-radar.png',
@@ -515,14 +534,13 @@ async function main() {
     if (apiSrv) await apiSrv.close()
     await rm(tempDir, { recursive: true, force: true })
 
-    // Restore dist/ & public/ to original COMMENTS_API_URL state
     await execFileAsync('npm', ['run', 'build'], {
       cwd: projectRoot,
       env: { ...process.env, COMMENTS_API_URL: originalApiEnv }
     })
   }
 
-  console.log('\nAll reader comments build, E2E, moderation, and fallback checks passed!')
+  console.log('\nAll reader comments build, E2E, moderation, quarantine, and fallback checks passed!')
 }
 
 await main()

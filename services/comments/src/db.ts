@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 
+export type CommentStatus = 'live' | 'quarantined' | 'deleted'
+
 export interface PublicComment {
   id: string
   authorName: string
@@ -15,7 +17,8 @@ export interface StoredCommentRow {
   author_name: string
   body: string
   is_author: number
-  status: 'live' | 'deleted'
+  status: CommentStatus
+  quarantine_reason: string | null
   ip_hash: string | null
   created_at: string
   deleted_at: string | null
@@ -42,7 +45,8 @@ export class CommentsStore {
         author_name TEXT NOT NULL,
         body TEXT NOT NULL,
         is_author INTEGER NOT NULL DEFAULT 0,
-        status TEXT NOT NULL DEFAULT 'live' CHECK (status IN ('live', 'deleted')),
+        status TEXT NOT NULL DEFAULT 'live' CHECK (status IN ('live', 'quarantined', 'deleted')),
+        quarantine_reason TEXT,
         ip_hash TEXT,
         created_at TEXT NOT NULL,
         deleted_at TEXT
@@ -53,6 +57,17 @@ export class CommentsStore {
 
       CREATE INDEX IF NOT EXISTS idx_comments_ip_created
         ON comments (ip_hash, created_at);
+
+      CREATE INDEX IF NOT EXISTS idx_comments_created_at
+        ON comments (created_at);
+
+      CREATE TABLE IF NOT EXISTS consumed_nonces (
+        jti TEXT PRIMARY KEY,
+        expires_at_ms INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_consumed_nonces_exp
+        ON consumed_nonces (expires_at_ms);
 
       CREATE TABLE IF NOT EXISTS blocked_ips (
         ip_hash TEXT PRIMARY KEY,
@@ -67,6 +82,11 @@ export class CommentsStore {
 
       INSERT OR IGNORE INTO settings (key, value) VALUES ('posting_paused', '0');
     `)
+
+    const cols = this.db.prepare('PRAGMA table_info(comments)').all() as Array<{ name: string }>
+    if (!cols.some(c => c.name === 'quarantine_reason')) {
+      this.db.exec('ALTER TABLE comments ADD COLUMN quarantine_reason TEXT;')
+    }
   }
 
   isPostingPaused(): boolean {
@@ -79,7 +99,9 @@ export class CommentsStore {
   setPostingPaused(paused: boolean): boolean {
     const val = paused ? '1' : '0'
     this.db
-      .prepare("INSERT INTO settings (key, value) VALUES ('posting_paused', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .prepare(
+        "INSERT INTO settings (key, value) VALUES ('posting_paused', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+      )
       .run(val)
     return paused
   }
@@ -87,6 +109,14 @@ export class CommentsStore {
   togglePostingPaused(): boolean {
     const next = !this.isPostingPaused()
     return this.setPostingPaused(next)
+  }
+
+  consumeNonceOnce(jti: string, expiresAtMs: number, nowMs: number = Date.now()): boolean {
+    this.db.prepare('DELETE FROM consumed_nonces WHERE expires_at_ms <= ?').run(nowMs)
+    const res = this.db
+      .prepare('INSERT OR IGNORE INTO consumed_nonces (jti, expires_at_ms) VALUES (?, ?)')
+      .run(jti, expiresAtMs)
+    return Number(res.changes) === 1
   }
 
   isIpBlocked(ipHash: string): boolean {
@@ -103,6 +133,42 @@ export class CommentsStore {
       )
       .get(ipHash, sinceIso) as { cnt: number | bigint }
     return Number(row.cnt)
+  }
+
+  countRecentAll(sinceIso: string): number {
+    const row = this.db
+      .prepare(
+        'SELECT COUNT(*) AS cnt FROM comments WHERE is_author = 0 AND created_at >= ?'
+      )
+      .get(sinceIso) as { cnt: number | bigint }
+    return Number(row.cnt)
+  }
+
+  hasDuplicateNote(input: {
+    slug: string
+    body: string
+    ipHash: string
+    sinceIso: string
+  }): boolean {
+    const sameSlugHit = this.db
+      .prepare(
+        `SELECT 1 AS hit
+         FROM comments
+         WHERE slug = ? AND body = ? AND status IN ('live', 'quarantined')
+         LIMIT 1`
+      )
+      .get(input.slug, input.body) as { hit?: number } | undefined
+    if (sameSlugHit?.hit) return true
+
+    const sameIpRecentHit = this.db
+      .prepare(
+        `SELECT 1 AS hit
+         FROM comments
+         WHERE ip_hash = ? AND body = ? AND created_at >= ? AND status IN ('live', 'quarantined')
+         LIMIT 1`
+      )
+      .get(input.ipHash, input.body, input.sinceIso) as { hit?: number } | undefined
+    return Boolean(sameIpRecentHit?.hit)
   }
 
   listLiveBySlug(slug: string): PublicComment[] {
@@ -130,22 +196,66 @@ export class CommentsStore {
     }))
   }
 
-  listRecentLive(limit = 30): StoredCommentRow[] {
+  listRecentModeratable(limit = 40): StoredCommentRow[] {
     return this.db
       .prepare(
-        `SELECT id, slug, author_name, body, is_author, status, ip_hash, created_at, deleted_at
+        `SELECT id, slug, author_name, body, is_author, status, quarantine_reason, ip_hash, created_at, deleted_at
          FROM comments
-         WHERE status = 'live'
-         ORDER BY created_at DESC, rowid DESC
+         WHERE status IN ('quarantined', 'live')
+         ORDER BY CASE WHEN status = 'quarantined' THEN 0 ELSE 1 END ASC, created_at DESC, rowid DESC
          LIMIT ?`
       )
       .all(limit) as unknown as StoredCommentRow[]
   }
 
+  getStatusCounts(): { live: number; quarantined: number } {
+    const rows = this.db
+      .prepare(
+        `SELECT status, COUNT(*) AS cnt
+         FROM comments
+         WHERE status IN ('live', 'quarantined')
+         GROUP BY status`
+      )
+      .all() as Array<{ status: string; cnt: number | bigint }>
+    let live = 0
+    let quarantined = 0
+    for (const r of rows) {
+      if (r.status === 'live') live = Number(r.cnt)
+      else if (r.status === 'quarantined') quarantined = Number(r.cnt)
+    }
+    return { live, quarantined }
+  }
+
+  listForBot(opts: {
+    statuses: Array<'live' | 'quarantined'>
+    limit: number
+    sinceIso?: string | null
+  }): StoredCommentRow[] {
+    if (opts.statuses.length === 0) return []
+    const placeholders = opts.statuses.map(() => '?').join(', ')
+    const params: Array<string | number> = [...opts.statuses]
+    let whereClause = `status IN (${placeholders})`
+    if (opts.sinceIso) {
+      whereClause += ' AND created_at >= ?'
+      params.push(opts.sinceIso)
+    }
+    params.push(opts.limit)
+
+    return this.db
+      .prepare(
+        `SELECT id, slug, author_name, body, is_author, status, quarantine_reason, ip_hash, created_at, deleted_at
+         FROM comments
+         WHERE ${whereClause}
+         ORDER BY created_at DESC, rowid DESC
+         LIMIT ?`
+      )
+      .all(...params) as unknown as StoredCommentRow[]
+  }
+
   getById(id: string): StoredCommentRow | null {
     const row = this.db
       .prepare(
-        `SELECT id, slug, author_name, body, is_author, status, ip_hash, created_at, deleted_at
+        `SELECT id, slug, author_name, body, is_author, status, quarantine_reason, ip_hash, created_at, deleted_at
          FROM comments
          WHERE id = ?`
       )
@@ -158,17 +268,32 @@ export class CommentsStore {
     authorName: string
     body: string
     isAuthor: boolean
+    status?: 'live' | 'quarantined'
+    quarantineReason?: string | null
     ipHash: string | null
     nowMs?: number
   }): PublicComment {
     const id = randomUUID()
     const createdAt = new Date(input.nowMs ?? Date.now()).toISOString()
+    const status = input.status ?? 'live'
+    const quarantineReason = status === 'quarantined' ? (input.quarantineReason ?? 'flagged') : null
+
     this.db
       .prepare(
-        `INSERT INTO comments (id, slug, author_name, body, is_author, status, ip_hash, created_at)
-         VALUES (?, ?, ?, ?, ?, 'live', ?, ?)`
+        `INSERT INTO comments (id, slug, author_name, body, is_author, status, quarantine_reason, ip_hash, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(id, input.slug, input.authorName, input.body, input.isAuthor ? 1 : 0, input.ipHash, createdAt)
+      .run(
+        id,
+        input.slug,
+        input.authorName,
+        input.body,
+        input.isAuthor ? 1 : 0,
+        status,
+        quarantineReason,
+        input.ipHash,
+        createdAt
+      )
 
     return {
       id,
@@ -177,6 +302,36 @@ export class CommentsStore {
       isAuthor: input.isAuthor,
       createdAt
     }
+  }
+
+  approveComment(id: string): StoredCommentRow | null {
+    const existing = this.getById(id)
+    if (!existing || existing.status === 'deleted') return null
+    this.db
+      .prepare("UPDATE comments SET status = 'live', quarantine_reason = NULL WHERE id = ?")
+      .run(id)
+    return this.getById(id)
+  }
+
+  quarantineByBot(id: string, reason: string):
+    | { ok: true; row: StoredCommentRow }
+    | { ok: false; code: 400 | 403 | 404; error: string } {
+    const existing = this.getById(id)
+    if (!existing) {
+      return { ok: false, code: 404, error: 'Comment not found.' }
+    }
+    if (existing.is_author === 1) {
+      return { ok: false, code: 403, error: 'Author comments cannot be quarantined by bot.' }
+    }
+    if (existing.status === 'deleted') {
+      return { ok: false, code: 400, error: 'Deleted comments cannot be quarantined.' }
+    }
+    const cleanReason = reason.replace(/^bot:\s*/i, '').trim()
+    const taggedReason = `bot: ${cleanReason}`
+    this.db
+      .prepare("UPDATE comments SET status = 'quarantined', quarantine_reason = ? WHERE id = ?")
+      .run(taggedReason, id)
+    return { ok: true, row: this.getById(id)! }
   }
 
   softDeleteComment(id: string, nowMs: number = Date.now()): StoredCommentRow | null {

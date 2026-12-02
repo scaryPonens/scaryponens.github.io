@@ -23,8 +23,8 @@
 
   var host = (window.location && window.location.hostname) || '';
   var isLocalhost = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
-  var openedAtMs = Date.now();
   var currentCount = 0;
+  var currentChallenge = null;
 
   function formatIsoDate(iso) {
     if (typeof iso === 'string' && iso.length >= 10) {
@@ -134,6 +134,80 @@
     );
   }
 
+  function countLeadingZeroBits(bytes) {
+    var bits = 0;
+    for (var i = 0; i < bytes.length; i++) {
+      var b = bytes[i];
+      if (b === 0) {
+        bits += 8;
+      } else {
+        bits += Math.clz32(b) - 24;
+        break;
+      }
+    }
+    return bits;
+  }
+
+  function solvePowChallenge(formToken, powBits) {
+    var targetBits = Number(powBits || 0);
+    if (!formToken || !targetBits || targetBits <= 0) {
+      return Promise.resolve('');
+    }
+    if (!window.crypto || !window.crypto.subtle || typeof TextEncoder === 'undefined') {
+      return Promise.reject(new Error('WebCrypto is required to submit notes.'));
+    }
+
+    var encoder = new TextEncoder();
+    var counter = 0;
+
+    function nextBatch() {
+      var checks = [];
+      var base = counter;
+      var batchSize = 64;
+      counter += batchSize;
+      for (var i = 0; i < batchSize; i++) {
+        (function (nonceStr) {
+          var data = encoder.encode(formToken + ':' + nonceStr);
+          checks.push(
+            window.crypto.subtle.digest('SHA-256', data).then(function (buf) {
+              return countLeadingZeroBits(new Uint8Array(buf)) >= targetBits ? nonceStr : null;
+            })
+          );
+        })(String(base + i));
+      }
+      return Promise.all(checks).then(function (results) {
+        for (var j = 0; j < results.length; j++) {
+          if (results[j] !== null) return results[j];
+        }
+        return nextBatch();
+      });
+    }
+
+    return nextBatch();
+  }
+
+  function refreshChallenge() {
+    if (!apiUrl) return Promise.resolve();
+    return window
+      .fetch(apiUrl + '/comments?slug=' + encodeURIComponent(slug), {
+        method: 'GET',
+        headers: { Accept: 'application/json' }
+      })
+      .then(function (res) {
+        return res && res.ok ? res.json() : null;
+      })
+      .then(function (data) {
+        if (data && data.challenge && data.challenge.formToken) {
+          currentChallenge = data.challenge;
+        }
+        if (data && typeof data.postingPaused === 'boolean') {
+          formEl.hidden = data.postingPaused;
+          if (pausedEl) pausedEl.hidden = !data.postingPaused;
+        }
+      })
+      .catch(function () {});
+  }
+
   // Local preview mode when COMMENTS_API_URL is unset on localhost / 127.0.0.1
   if (!apiUrl) {
     if (!isLocalhost) {
@@ -153,7 +227,6 @@
 
     if (previewBadgeEl) previewBadgeEl.hidden = false;
     renderList(localComments);
-    openedAtMs = Date.now();
     section.hidden = false;
 
     formEl.addEventListener('submit', function (ev) {
@@ -238,6 +311,7 @@
       if (!data || !Array.isArray(data.comments)) {
         throw new Error('Malformed comments payload');
       }
+      currentChallenge = data.challenge || null;
       renderList(data.comments);
       if (data.postingPaused) {
         formEl.hidden = true;
@@ -246,7 +320,6 @@
         formEl.hidden = false;
         if (pausedEl) pausedEl.hidden = true;
       }
-      openedAtMs = Date.now();
       section.hidden = false;
     })
     .catch(function () {
@@ -267,24 +340,30 @@
       return;
     }
 
+    var formToken = currentChallenge && currentChallenge.formToken ? currentChallenge.formToken : '';
+    var powBits = currentChallenge && currentChallenge.powBits ? currentChallenge.powBits : 0;
+
     var origBtnLabel = submitBtn.textContent || 'Post note';
     submitBtn.disabled = true;
     submitBtn.textContent = 'Posting…';
 
-    window
-      .fetch(apiUrl + '/comments', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json'
-        },
-        body: JSON.stringify({
-          slug: slug,
-          authorName: authorName,
-          body: body,
-          website: website,
-          openedAtMs: openedAtMs
-        })
+    solvePowChallenge(formToken, powBits)
+      .then(function (powNonce) {
+        return window.fetch(apiUrl + '/comments', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: JSON.stringify({
+            slug: slug,
+            authorName: authorName,
+            body: body,
+            website: website,
+            formToken: formToken,
+            powNonce: powNonce
+          })
+        });
       })
       .then(function (res) {
         return res
@@ -303,6 +382,14 @@
           bodyInput.value = '';
           setFeedback('Note posted.', false);
           emitSubmittedEvent();
+          refreshChallenge();
+          return;
+        }
+        if (result.status === 202 && result.payload && result.payload.quarantined) {
+          bodyInput.value = '';
+          setFeedback('Note submitted — held briefly for link/spam review.', false);
+          emitSubmittedEvent();
+          refreshChallenge();
           return;
         }
         if (result.status === 202) {
@@ -314,6 +401,9 @@
           (result.payload && result.payload.error) ||
           'Unable to post note right now — please try again.';
         setFeedback(errMsg, true);
+        if (result.status === 400 && /expired|already used/i.test(errMsg)) {
+          refreshChallenge();
+        }
       })
       .catch(function () {
         setFeedback('Unable to reach comment service — please try again.', true);

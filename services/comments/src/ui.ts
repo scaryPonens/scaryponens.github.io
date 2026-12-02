@@ -401,11 +401,15 @@ function renderCommentPreview(comment: StoredCommentRow | null): string {
     return `<p class="sub">Comment record not found (it may have been removed).</p>`
   }
   const dateLabel = comment.created_at.slice(0, 10)
-  const statusNote = comment.status === 'deleted' ? ' · DELETED' : ''
+  let statusNote = ''
+  if (comment.status === 'deleted') statusNote = ' · DELETED'
+  else if (comment.status === 'quarantined') {
+    statusNote = ` · QUARANTINED${comment.quarantine_reason ? ` (${comment.quarantine_reason})` : ''}`
+  }
   return `<div class="quote">
     <div class="quote-meta">
       <span class="quote-author">${escapeHtml(comment.author_name)}</span>
-      <span class="quote-date">${escapeHtml(dateLabel)}${statusNote}</span>
+      <span class="quote-date">${escapeHtml(dateLabel)}${escapeHtml(statusNote)}</span>
     </div>
     <p class="quote-body">${escapeHtml(comment.body)}</p>
   </div>`
@@ -440,12 +444,40 @@ export function renderModConfirmPage(opts: {
   comment: StoredCommentRow | null
   postingPaused: boolean
   siteBaseUrl: string
-  extraLinks?: { deleteUrl?: string; blockUrl?: string }
+  extraLinks?: { approveUrl?: string; deleteUrl?: string; blockUrl?: string }
 }): string {
   const { params, sig, comment, postingPaused, siteBaseUrl, extraLinks } = opts
   const effectiveSlug = params.slug || comment?.slug || ''
   const pageUrl = effectiveSlug ? `${siteBaseUrl}${effectiveSlug}` : siteBaseUrl
   const hiddenInputs = renderSignedHiddenInputs(params, sig)
+
+  if (params.action === 'approve') {
+    const altHtml =
+      extraLinks && (extraLinks.deleteUrl || extraLinks.blockUrl)
+        ? `<div class="alt-actions">
+            ${extraLinks.deleteUrl ? `<a href="${escapeHtml(extraLinks.deleteUrl)}">Delete note</a>` : ''}
+            ${extraLinks.blockUrl ? `<a href="${escapeHtml(extraLinks.blockUrl)}">Delete + Block IP</a>` : ''}
+          </div>`
+        : ''
+    return renderDocument(
+      'Approve Quarantined Note',
+      `<section class="card">
+        <div class="kicker-row">
+          <span class="kicker">QUARANTINE REVIEW</span>
+          <span class="pill">1-TAP APPROVE</span>
+        </div>
+        <h1>Approve and publish this note?</h1>
+        <p class="sub">Promotes this quarantined note to live on the page.</p>
+        ${effectiveSlug ? `<div class="slug-box"><a href="${escapeHtml(pageUrl)}">${escapeHtml(effectiveSlug)}</a></div>` : ''}
+        ${renderCommentPreview(comment)}
+        <form method="POST" action="/mod">
+          ${hiddenInputs}
+          <button type="submit" class="btn btn-accent">Approve &amp; Publish Note</button>
+        </form>
+        ${altHtml}
+      </section>`
+    )
+  }
 
   if (params.action === 'delete') {
     return renderDocument(
@@ -489,8 +521,9 @@ export function renderModConfirmPage(opts: {
   if (params.action === 'reply') {
     const prefill = comment ? `@${comment.author_name} ` : ''
     const altHtml =
-      extraLinks && (extraLinks.deleteUrl || extraLinks.blockUrl)
+      extraLinks && (extraLinks.approveUrl || extraLinks.deleteUrl || extraLinks.blockUrl)
         ? `<div class="alt-actions">
+            ${extraLinks.approveUrl && comment?.status === 'quarantined' ? `<a href="${escapeHtml(extraLinks.approveUrl)}">Approve note</a>` : ''}
             ${extraLinks.deleteUrl ? `<a href="${escapeHtml(extraLinks.deleteUrl)}">Delete note</a>` : ''}
             ${extraLinks.blockUrl ? `<a href="${escapeHtml(extraLinks.blockUrl)}">Delete + Block IP</a>` : ''}
           </div>`
@@ -517,9 +550,7 @@ export function renderModConfirmPage(opts: {
   }
 
   const stateLabel = postingPaused ? 'PAUSED' : 'LIVE'
-  const buttonLabel = postingPaused
-    ? 'Resume Public Posting'
-    : 'Pause Public Posting'
+  const buttonLabel = postingPaused ? 'Resume Public Posting' : 'Pause Public Posting'
   return renderDocument(
     'Toggle Public Posting',
     `<section class="card">
@@ -565,8 +596,10 @@ export function renderModResultPage(opts: {
 
 export function renderAdminPage(opts: {
   postingPaused: boolean
+  counts: { live: number; quarantined: number }
   recentComments: Array<{
     row: StoredCommentRow
+    approveUrl: string
     deleteUrl: string
     blockUrl: string
     replyUrl: string
@@ -585,18 +618,23 @@ export function renderAdminPage(opts: {
 
   const recentMarkup =
     opts.recentComments.length === 0
-      ? `<p class="sub">No live comments yet.</p>`
+      ? `<p class="sub">No live or quarantined notes yet.</p>`
       : `<div class="stack">
           ${opts.recentComments
-            .map(({ row, deleteUrl, blockUrl, replyUrl }) => {
-              const badge = row.is_author === 1 ? ' <span class="pill">AUTHOR</span>' : ''
+            .map(({ row, approveUrl, deleteUrl, blockUrl, replyUrl }) => {
+              const authorBadge = row.is_author === 1 ? ' <span class="pill">AUTHOR</span>' : ''
+              const qBadge =
+                row.status === 'quarantined'
+                  ? ` <span class="pill">QUARANTINED${row.quarantine_reason ? `: ${escapeHtml(row.quarantine_reason)}` : ''}</span>`
+                  : ''
               return `<div class="item-row">
                 <div class="quote-meta">
-                  <span class="quote-author">${escapeHtml(row.author_name)}${badge}</span>
+                  <span class="quote-author">${escapeHtml(row.author_name)}${authorBadge}${qBadge}</span>
                   <span class="quote-date">${escapeHtml(row.created_at.slice(0, 10))} · ${escapeHtml(row.slug)}</span>
                 </div>
                 <p class="quote-body">${escapeHtml(row.body)}</p>
                 <div class="alt-actions">
+                  ${row.status === 'quarantined' ? `<a href="${escapeHtml(approveUrl)}">Approve</a>` : ''}
                   <a href="${escapeHtml(replyUrl)}">Reply as Reuben</a>
                   <a href="${escapeHtml(deleteUrl)}">Delete</a>
                   <a href="${escapeHtml(blockUrl)}">Delete + Block IP</a>
@@ -615,7 +653,10 @@ export function renderAdminPage(opts: {
           <span class="pill">${opts.postingPaused ? 'PAUSED' : 'LIVE'}</span>
         </div>
         <h1>Service status</h1>
-        <p class="sub">Guest posting is currently <strong>${opts.postingPaused ? 'paused' : 'live'}</strong>.</p>
+        <p class="sub">
+          Guest posting is currently <strong>${opts.postingPaused ? 'paused' : 'live'}</strong>
+          (${opts.counts.live} live · ${opts.counts.quarantined} quarantined).
+        </p>
         <form method="POST" action="/mod">
           ${pauseHidden}
           <button type="submit" class="btn ${opts.postingPaused ? 'btn-accent' : 'btn-danger'}">
@@ -642,10 +683,10 @@ export function renderAdminPage(opts: {
 
       <section class="card">
         <div class="kicker-row">
-          <span class="kicker">RECENT LIVE NOTES</span>
+          <span class="kicker">MODERATION QUEUE &amp; LIVE NOTES</span>
           <span class="pill">${opts.recentComments.length}</span>
         </div>
-        <h1>Recent notes</h1>
+        <h1>Quarantined &amp; recent notes</h1>
         ${recentMarkup}
       </section>
     </div>`,
