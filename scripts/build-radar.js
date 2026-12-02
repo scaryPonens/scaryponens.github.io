@@ -20,7 +20,9 @@ import {
   themeInitScriptHtml,
   standaloneTopbarHtml,
   themeToggleScriptHtml,
-  entryFooterHtml
+  copyPermalinkScriptHtml,
+  entryFooterHtml,
+  injectStandaloneFooterActions
 } from './lib/content-utils.js'
 import { loadToolHoverAssets, injectToolHoverCards } from './build-thoughts.js'
 
@@ -201,8 +203,9 @@ ${item.bodyHtml}
       </div>
 ${botsMarkup}      ${visitLinkMarkup}
 ${relatedMarkup}    </article>
-${entryFooterHtml()}
+${entryFooterHtml({ slug: item.slug })}
   </main>
+${copyPermalinkScriptHtml()}
 ${themeToggleScriptHtml()}
 </body>
 </html>`
@@ -338,7 +341,8 @@ export async function buildRadar({
           url: `${SITE_BASE}${item.permalink}`,
           imageUrl: `${SITE_BASE}/og/radar-${item.slug}.png`
         })
-        html = injectToolHoverCards(withSocial, toolHoverAssets)
+        const withFooter = injectStandaloneFooterActions(withSocial, { slug: item.slug })
+        html = injectToolHoverCards(withFooter, toolHoverAssets)
         console.log(`✓ Radar custom HTML: ${outFile}`)
       } else {
         const rawGeneratedHtml = generateRadarPageHTML(item, css)

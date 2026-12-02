@@ -20,7 +20,9 @@ import {
   themeInitScriptHtml,
   standaloneTopbarHtml,
   themeToggleScriptHtml,
-  entryFooterHtml
+  copyPermalinkScriptHtml,
+  entryFooterHtml,
+  injectStandaloneFooterActions
 } from './lib/content-utils.js'
 
 const thoughtsDir = join(projectRoot, 'thoughts')
@@ -136,7 +138,7 @@ ${themeInitScriptHtml()}
   <div class="markdown-body" data-article-slug="${escapeHtml(slug)}">
 ${standaloneTopbarHtml('/')}${draftBanner}
 ${content}
-${entryFooterHtml()}
+${entryFooterHtml({ slug })}
     <div class="comments-section">
       <h2>Comments</h2>
       <div class="giscus-container"></div>
@@ -158,6 +160,7 @@ ${entryFooterHtml()}
       </script>
     </div>
   </div>
+${copyPermalinkScriptHtml()}
 ${themeToggleScriptHtml()}
 </body>
 </html>`
@@ -375,7 +378,8 @@ export async function buildThoughts() {
           url: canonicalUrl,
           imageUrl: ogImageUrl
         })
-        const enhancedCustomHtml = injectToolHoverCards(withSocial, toolHoverAssets)
+        const withFooter = injectStandaloneFooterActions(withSocial, { slug: entry.slug })
+        const enhancedCustomHtml = injectToolHoverCards(withFooter, toolHoverAssets)
         await writeFile(join(outputDir, entry.filename), enhancedCustomHtml, 'utf-8')
         await writeFile(join(publicBlogDir, entry.filename), enhancedCustomHtml, 'utf-8')
 

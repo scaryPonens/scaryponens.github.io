@@ -32,10 +32,32 @@ function wrapCheerioElement($, el) {
   return {
     nodeType: 1,
     tagName: (el.tagName || '').toUpperCase(),
-    id: $(el).attr('id') || '',
+    get id() {
+      return $(el).attr('id') || ''
+    },
+    get textContent() {
+      return $(el).text()
+    },
+    set textContent(val) {
+      $(el).text(String(val))
+    },
     getAttribute(name) {
       const val = $(el).attr(name)
       return val === undefined ? null : val
+    },
+    setAttribute(name, val) {
+      $(el).attr(name, String(val))
+    },
+    classList: {
+      add(...tokens) {
+        for (const t of tokens) $(el).addClass(t)
+      },
+      remove(...tokens) {
+        for (const t of tokens) $(el).removeClass(t)
+      },
+      contains(token) {
+        return $(el).hasClass(token)
+      }
     },
     closest(selector) {
       const found = $(el).closest(selector)
@@ -44,7 +66,7 @@ function wrapCheerioElement($, el) {
   }
 }
 
-function runGaScriptInSandbox(html, pageUrl) {
+function runGaScriptInSandbox(html, pageUrl, { extraScriptSelectors = [] } = {}) {
   const $ = cheerio.load(html)
   const gaScriptEl = $('head script[data-orca-ga4]')
   assert.equal(gaScriptEl.length, 1, `Expected 1 script[data-orca-ga4] for ${pageUrl}`)
@@ -53,6 +75,8 @@ function runGaScriptInSandbox(html, pageUrl) {
   const appendedScripts = []
   const networkCalls = []
   const listeners = []
+  const copiedTexts = []
+  const pendingTimers = []
 
   const loc = new URL(pageUrl)
   const locationObj = {
@@ -78,8 +102,13 @@ function runGaScriptInSandbox(html, pageUrl) {
   }
 
   const documentObj = {
+    title: $('title').text() || '',
     head: headObj,
     documentElement: headObj,
+    getElementById(id) {
+      const found = $(`#${id}`).first()
+      return found.length > 0 ? wrapCheerioElement($, found[0]) : null
+    },
     createElement(tag) {
       return { tagName: String(tag).toUpperCase(), async: false, src: '' }
     },
@@ -92,6 +121,12 @@ function runGaScriptInSandbox(html, pageUrl) {
     location: locationObj,
     document: documentObj,
     navigator: {
+      clipboard: {
+        writeText(str) {
+          copiedTexts.push(String(str))
+          return Promise.resolve()
+        }
+      },
       sendBeacon(url) {
         networkCalls.push(String(url))
         return true
@@ -104,16 +139,35 @@ function runGaScriptInSandbox(html, pageUrl) {
   }
   windowObj.window = windowObj
 
+  const setTimeoutStub = (fn, ms) => {
+    const handle = { fn, ms, cleared: false }
+    pendingTimers.push(handle)
+    return handle
+  }
+  const clearTimeoutStub = handle => {
+    if (handle) handle.cleared = true
+  }
+
   const context = vm.createContext({
     window: windowObj,
     document: documentObj,
     navigator: windowObj.navigator,
     fetch: windowObj.fetch,
+    setTimeout: setTimeoutStub,
+    clearTimeout: clearTimeoutStub,
     URL,
     Date
   })
 
   vm.runInContext(scriptCode, context, { filename: 'orca-ga4.js' })
+
+  for (const sel of extraScriptSelectors) {
+    const extraEl = $(sel).first()
+    assert(extraEl.length > 0, `Expected script "${sel}" in ${pageUrl}`)
+    const extraCode = extraEl.html() || ''
+    parseAst(extraCode)
+    vm.runInContext(extraCode, context, { filename: `${sel}.js` })
+  }
 
   function clickSelector(selector, { asTextNode = false } = {}) {
     const match = $(selector).first()
@@ -137,9 +191,13 @@ function runGaScriptInSandbox(html, pageUrl) {
     )
 
   return {
+    $,
     window: windowObj,
+    document: documentObj,
     appendedScripts,
     networkCalls,
+    copiedTexts,
+    pendingTimers,
     clickSelector,
     events
   }
@@ -171,7 +229,13 @@ function startStaticDistServer(distDir) {
       res.writeHead(200, { 'Content-Type': mimeByExt[ext] || 'application/octet-stream' })
       res.end(data)
     } catch {
-      res.writeHead(404).end('Not found')
+      try {
+        const fallback404 = await readFile(join(resolvedDist, '404.html'))
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
+        res.end(fallback404)
+      } catch {
+        res.writeHead(404).end('Not found')
+      }
     }
   })
 
@@ -191,6 +255,7 @@ function startStaticDistServer(distDir) {
 async function ensureBuiltDist() {
   try {
     await access(join(projectRoot, 'dist', 'index.html'))
+    await access(join(projectRoot, 'dist', '404.html'))
     await access(join(projectRoot, 'dist', 'sitemap.xml'))
     await access(join(projectRoot, 'dist', 'og', 'home.png'))
   } catch {
@@ -218,6 +283,7 @@ async function main() {
   console.log('1. Verifying hostname-gated GA4 snippet across every built HTML file & source thought-sync safety...')
   const htmlFilesToCheck = [
     join(distDir, 'index.html'),
+    join(distDir, '404.html'),
     ...(await readdir(join(distDir, 'blog')))
       .filter(f => f.endsWith('.html'))
       .map(f => join(distDir, 'blog', f)),
@@ -243,6 +309,10 @@ async function main() {
     assert(
       !rawSourceThought.includes('data-orca-ga4'),
       `thoughts/${customSlug}.html source file must stay untouched (no injected data-orca-ga4)`
+    )
+    assert(
+      !rawSourceThought.includes('data-entry-footer-enhanced'),
+      `thoughts/${customSlug}.html source file must stay untouched (no injected data-entry-footer-enhanced)`
     )
   }
 
@@ -298,13 +368,14 @@ async function main() {
       projectRes.text()
     ])
 
-    // Synthesize rendered homepage body markup matching Radar.jsx + Contact.jsx inside index.html's #root
+    // Synthesize rendered homepage body markup matching Radar.jsx + BlogList.jsx + Contact.jsx inside index.html's #root
     const homeRenderedHtml = homeShellHtml.replace(
       '<div id="root"></div>',
       `<div id="root">
         <header class="hero-topbar-shell">
           <nav class="hero-nav">
             <a id="hero-gh" href="https://github.com/scaryponens" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a id="hero-rss" href="/feed.xml">RSS</a>
           </nav>
         </header>
         <main>
@@ -317,6 +388,12 @@ async function main() {
               <button type="button" id="home-copy-btn" class="radar-copy-btn" data-item-slug="orca-with-bots">Copy link</button>
             </div>
           </article>
+          <section class="editorial-section" id="field-notes">
+            <div class="section-kicker-row">
+              <p class="section-kicker">02 / FIELD NOTES</p>
+              <a id="field-notes-rss" href="/feed.xml" class="section-rss-pill">RSS</a>
+            </div>
+          </section>
         </main>
         <footer class="site-footer" id="links">
           <p class="footer-prompt">
@@ -343,11 +420,13 @@ async function main() {
 
     homeSim.clickSelector('#home-copy-btn', { asTextNode: true })
     homeSim.clickSelector('#home-ext-pill')
+    homeSim.clickSelector('#field-notes-rss')
     homeSim.clickSelector('#home-li')
     homeSim.clickSelector('#home-email')
     homeSim.clickSelector('#home-rss')
     homeSim.clickSelector('#home-gh')
     homeSim.clickSelector('#hero-gh') // Hero nav link should NOT fire external_source_click
+    homeSim.clickSelector('#hero-rss') // Hero nav RSS should NOT duplicate section/footer tracking
     homeSim.clickSelector('.radar-title') // Internal link should NOT fire external_source_click
 
     assert.deepEqual(homeSim.events(), [
@@ -357,6 +436,7 @@ async function main() {
         'external_source_click',
         { destination_url: 'https://orca.dev/', source_domain: 'orca.dev', surface: 'home' }
       ],
+      ['event', 'reply_click', { channel: 'rss', surface: 'home' }],
       ['event', 'reply_click', { channel: 'linkedin', surface: 'home' }],
       ['event', 'reply_click', { channel: 'email', surface: 'home' }],
       ['event', 'reply_click', { channel: 'rss', surface: 'home' }],
@@ -366,17 +446,29 @@ async function main() {
     // 2b. Check 127.0.0.1 custom_html Field Note (/blog/20261126-orca-bots-on-our-behalf.html)
     const blogSim = runGaScriptInSandbox(
       blogHtml,
-      `${srv.baseUrl}/blog/20261126-orca-bots-on-our-behalf.html`
+      `${srv.baseUrl}/blog/20261126-orca-bots-on-our-behalf.html`,
+      { extraScriptSelectors: ['script[data-copy-permalink-init]'] }
     )
     assert.equal(blogSim.appendedScripts.length, 0, '127.0.0.1 Field Note must not append gtag.js script')
     assert.equal(blogSim.networkCalls.length, 0, '127.0.0.1 Field Note must make zero GA4 network requests')
 
+    blogSim.clickSelector('button[data-copy-permalink]')
+    assert.deepEqual(blogSim.copiedTexts, [`${srv.baseUrl}/blog/20261126-orca-bots-on-our-behalf.html`])
+    assert.equal(blogSim.$('button[data-copy-permalink]').text(), 'Copied')
+    assert.equal(blogSim.$('button[data-copy-permalink]').hasClass('is-copied'), true)
+    assert.equal(blogSim.pendingTimers.length, 1)
+    blogSim.pendingTimers[0].fn()
+    assert.equal(blogSim.$('button[data-copy-permalink]').text(), 'Copy link')
+    assert.equal(blogSim.$('button[data-copy-permalink]').hasClass('is-copied'), false)
+
     blogSim.clickSelector('a[href="https://github.com/scaryPonens/agent-skills"]')
+    blogSim.clickSelector('footer a[href="/feed.xml"]')
     blogSim.clickSelector('footer a[href*="linkedin.com"]')
     blogSim.clickSelector('footer a[href^="mailto:"]')
     blogSim.clickSelector('footer a[href="/"]') // Internal footer back-link ignored
 
     assert.deepEqual(blogSim.events(), [
+      ['event', 'copy_permalink', { item_slug: '20261126-orca-bots-on-our-behalf', surface: 'blog' }],
       [
         'event',
         'external_source_click',
@@ -386,6 +478,7 @@ async function main() {
           surface: 'blog'
         }
       ],
+      ['event', 'reply_click', { channel: 'rss', surface: 'blog' }],
       ['event', 'reply_click', { channel: 'linkedin', surface: 'blog' }],
       ['event', 'reply_click', { channel: 'email', surface: 'blog' }]
     ])
@@ -399,6 +492,8 @@ async function main() {
     radarSim.clickSelector('#copy-permalink')
     radarSim.clickSelector('a.cta-primary')
     radarSim.clickSelector('footer.entry-footer a[href="/feed.xml"]')
+    radarSim.clickSelector('footer.entry-footer a[href*="linkedin.com"]')
+    radarSim.clickSelector('footer.entry-footer a[href^="mailto:"]')
 
     assert.deepEqual(radarSim.events(), [
       ['event', 'copy_permalink', { item_slug: 'coding-was-the-pickaxe', surface: 'radar' }],
@@ -411,17 +506,22 @@ async function main() {
           surface: 'radar'
         }
       ],
-      ['event', 'reply_click', { channel: 'rss', surface: 'radar' }]
+      ['event', 'reply_click', { channel: 'rss', surface: 'radar' }],
+      ['event', 'reply_click', { channel: 'linkedin', surface: 'radar' }],
+      ['event', 'reply_click', { channel: 'email', surface: 'radar' }]
     ])
 
     // 2d. Check standalone Project page (/projects/termco-py.html) on localhost
     const projectSim = runGaScriptInSandbox(
       projectHtml,
-      'http://localhost:4173/projects/termco-py.html'
+      'http://localhost:4173/projects/termco-py.html',
+      { extraScriptSelectors: ['script[data-copy-permalink-init]'] }
     )
     assert.equal(projectSim.appendedScripts.length, 0, 'localhost preview must not append gtag.js script')
+    projectSim.clickSelector('button[data-copy-permalink]')
     projectSim.clickSelector('a[href="https://github.com/scaryPonens/termco-py"]')
     assert.deepEqual(projectSim.events(), [
+      ['event', 'copy_permalink', { item_slug: 'termco-py', surface: 'projects' }],
       [
         'event',
         'external_source_click',
@@ -431,6 +531,96 @@ async function main() {
           surface: 'projects'
         }
       ]
+    ])
+
+    // 2f. Check dist/404.html fallback on archived /blog/* path vs generic /missing-route on 127.0.0.1 + prod gate
+    const [archived404Res, generic404Res] = await Promise.all([
+      fetch(`${srv.baseUrl}/blog/20260308-shipping-with-an-ai-pair-programmer.html`),
+      fetch(`${srv.baseUrl}/missing-route`)
+    ])
+    assert.equal(archived404Res.status, 404, 'Missing archived blog path must return HTTP 404')
+    assert.equal(generic404Res.status, 404, 'Missing generic path must return HTTP 404')
+
+    const archived404Html = await archived404Res.text()
+    const generic404Html = await generic404Res.text()
+    const $404 = cheerio.load(archived404Html)
+    assert.equal($404('meta[name="robots"]').attr('content'), 'noindex', '404.html must include robots noindex')
+    assert.equal(
+      $404('meta[property="og:image"]').attr('content'),
+      `${SITE_BASE}/og/home.png`,
+      '404.html must include fallback og:image'
+    )
+    assert.equal($404('nav.standalone-topbar').length, 1, '404.html must render standaloneTopbarHtml')
+    assert.equal($404('button#theme-toggle').length, 1, '404.html must include #theme-toggle')
+    assert.equal(
+      $404('a.not-found-action-primary[href="/"]').text().trim(),
+      '← Current Worth Looking At & Field Notes',
+      '404.html missing primary recovery link'
+    )
+    assert.equal(
+      $404('a.not-found-action-secondary[href="/feed.xml"]').text().trim(),
+      'Subscribe via RSS',
+      '404.html missing RSS recovery link'
+    )
+
+    const archivedSim = runGaScriptInSandbox(
+      archived404Html,
+      `${srv.baseUrl}/blog/20260308-shipping-with-an-ai-pair-programmer.html`,
+      { extraScriptSelectors: ['script[data-not-found-init]'] }
+    )
+    assert.equal(archivedSim.appendedScripts.length, 0, '127.0.0.1 404.html must not append gtag.js')
+    assert.equal(
+      archivedSim.networkCalls.filter(u => /googletagmanager\.com|google-analytics\.com/i.test(u)).length,
+      0,
+      '127.0.0.1 404.html must make zero GA4 network requests'
+    )
+    assert.equal(archivedSim.$('#not-found-kicker').text(), 'EARLIER NOTE · ARCHIVED')
+    assert.equal(archivedSim.$('#not-found-heading').text(), 'This earlier note is archived.')
+    assert.equal(
+      archivedSim.$('#not-found-path').text(),
+      '/blog/20260308-shipping-with-an-ai-pair-programmer.html'
+    )
+    assert.deepEqual(archivedSim.events(), [
+      [
+        'event',
+        'page_not_found',
+        { page_path: '/blog/20260308-shipping-with-an-ai-pair-programmer.html' }
+      ]
+    ])
+    archivedSim.clickSelector('a.not-found-action-secondary[href="/feed.xml"]')
+    assert.deepEqual(archivedSim.events()[1], [
+      'event',
+      'reply_click',
+      { channel: 'rss', surface: 'blog' }
+    ])
+
+    const genericSim = runGaScriptInSandbox(
+      generic404Html,
+      `${srv.baseUrl}/missing-route`,
+      { extraScriptSelectors: ['script[data-not-found-init]'] }
+    )
+    assert.equal(genericSim.appendedScripts.length, 0)
+    assert.equal(genericSim.networkCalls.length, 0)
+    assert.equal(genericSim.$('#not-found-kicker').text(), '404 · NOT FOUND')
+    assert.equal(genericSim.$('#not-found-heading').text(), 'Page not found.')
+    assert.equal(genericSim.$('#not-found-path').text(), '/missing-route')
+    assert.deepEqual(genericSim.events(), [
+      ['event', 'page_not_found', { page_path: '/missing-route' }]
+    ])
+
+    const prod404Sim = runGaScriptInSandbox(
+      archived404Html,
+      'https://reubenpeterpaul.com/blog/20260308-shipping-with-an-ai-pair-programmer.html',
+      { extraScriptSelectors: ['script[data-not-found-init]'] }
+    )
+    assert.equal(prod404Sim.appendedScripts.length, 1, 'Production 404.html must append gtag.js')
+    const prod404Events = prod404Sim.events()
+    assert.equal(prod404Events[0][0], 'js')
+    assert.deepEqual(prod404Events[1], ['config', GA_MEASUREMENT_ID])
+    assert.deepEqual(prod404Events[2], [
+      'event',
+      'page_not_found',
+      { page_path: '/blog/20260308-shipping-with-an-ai-pair-programmer.html' }
     ])
 
     // 2e. Contrast check: production hostname DOES load gtag.js & call gtag('config', 'G-ZEZGNBEQJF')
@@ -558,8 +748,89 @@ async function main() {
     { loc: 'https://reubenpeterpaul.com/projects/pub-proj.html', lastmod: '2025-08-17' }
   ])
 
+  assert(!sitemapLocs.some(u => u.endsWith('/404.html')), 'sitemap.xml must never include 404.html')
   console.log(`   ✓ dist/sitemap.xml (${sitemapLocs.length} URLs) and dist/robots.txt verified with strict exclusion rules`)
-  console.log('\nAll SEO, OpenGraph, and GA4 analytics checks passed!')
+
+  console.log('5. Verifying Homepage 02 / FIELD NOTES RSS pill & consistent Copy link · RSS · Reply footers across all standalone pages...')
+  const blogListSrc = await readFile(join(projectRoot, 'src', 'components', 'BlogList.jsx'), 'utf-8')
+  assert(blogListSrc.includes('02 / FIELD NOTES'), 'BlogList.jsx missing 02 / FIELD NOTES kicker')
+  assert(blogListSrc.includes('href="/feed.xml"'), 'BlogList.jsx missing /feed.xml RSS link')
+  assert(blogListSrc.includes('section-rss-pill'), 'BlogList.jsx missing .section-rss-pill')
+
+  const distAssetFiles = await readdir(join(distDir, 'assets'))
+  const jsAssetContents = await Promise.all(
+    distAssetFiles
+      .filter(f => f.endsWith('.js'))
+      .map(f => readFile(join(distDir, 'assets', f), 'utf-8'))
+  )
+  const combinedJsBundle = jsAssetContents.join('\n')
+  assert(
+    combinedJsBundle.includes('02 / FIELD NOTES') && combinedJsBundle.includes('section-rss-pill'),
+    'Built client JS bundle missing 02 / FIELD NOTES .section-rss-pill'
+  )
+
+  const standaloneCheckTargets = [
+    ...publishedRadar.map(item => ({
+      label: `Radar (${item.slug})`,
+      slug: item.slug,
+      surface: 'radar',
+      urlPath: item.permalink,
+      htmlPath: join(distDir, 'radar', `${item.slug}.html`)
+    })),
+    ...listedThoughts.map(entry => ({
+      label: `Field Note (${entry.slug})`,
+      slug: entry.slug,
+      surface: 'blog',
+      urlPath: `/blog/${entry.filename}`,
+      htmlPath: join(distDir, 'blog', entry.filename)
+    }))
+  ]
+
+  for (const page of standaloneCheckTargets) {
+    const html = await readFile(page.htmlPath, 'utf-8')
+    const $ = cheerio.load(html)
+
+    const copyBtns = $('.radar-copy-btn, #copy-permalink, [data-copy-permalink]')
+    assert.equal(
+      copyBtns.length,
+      1,
+      `${page.label} must have exactly 1 copy-link button (no missing or duplicate copy button), found ${copyBtns.length}`
+    )
+    assert(
+      $('footer a[href="/feed.xml"]').length >= 1,
+      `${page.label} footer missing RSS (/feed.xml) link`
+    )
+    assert(
+      $('footer a[href="https://www.linkedin.com/in/reubenpeterpaul/"]').length >= 1,
+      `${page.label} footer missing LinkedIn reply link`
+    )
+    assert(
+      $('footer a[href="mailto:reuben.peterpaul@protonmail.com"]').length >= 1,
+      `${page.label} footer missing email reply link`
+    )
+
+    const sim = runGaScriptInSandbox(html, `http://127.0.0.1:4173${page.urlPath}`)
+    const copySel = $('#copy-permalink').length > 0 ? '#copy-permalink' : '[data-copy-permalink]'
+    sim.clickSelector(copySel)
+    sim.clickSelector('footer a[href="/feed.xml"]')
+    sim.clickSelector('footer a[href="https://www.linkedin.com/in/reubenpeterpaul/"]')
+    sim.clickSelector('footer a[href="mailto:reuben.peterpaul@protonmail.com"]')
+
+    assert.deepEqual(
+      sim.events(),
+      [
+        ['event', 'copy_permalink', { item_slug: page.slug, surface: page.surface }],
+        ['event', 'reply_click', { channel: 'rss', surface: page.surface }],
+        ['event', 'reply_click', { channel: 'linkedin', surface: page.surface }],
+        ['event', 'reply_click', { channel: 'email', surface: page.surface }]
+      ],
+      `${page.label} footer telemetry mismatch`
+    )
+  }
+  console.log(
+    `   ✓ Homepage 02 / FIELD NOTES RSS pill + all ${standaloneCheckTargets.length} standalone /radar/*.html & /blog/*.html pages expose non-duplicated Copy link + RSS + LinkedIn + Email wired to GA4`
+  )
+  console.log('\nAll SEO, OpenGraph, 404 recovery, and GA4 analytics checks passed!')
 }
 
 await main()

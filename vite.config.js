@@ -15,7 +15,8 @@ const CONTENT_SCRIPTS = [
   'node scripts/build-now.js',
   'node scripts/build-feed.js',
   'node scripts/build-og.js',
-  'node scripts/build-sitemap.js'
+  'node scripts/build-sitemap.js',
+  'node scripts/build-404.js'
 ]
 
 function buildContentPlugin() {
@@ -210,7 +211,18 @@ function thoughtLiveReloadPlugin() {
           res.setHeader('Cache-Control', 'no-store')
           res.end(req.method === 'HEAD' ? undefined : injectedHtml)
         } catch (err) {
-          if (err.code === 'ENOENT') return next()
+          if (err.code === 'ENOENT') {
+            try {
+              const notFoundHtml = await readFile(resolve('public', '404.html'), 'utf-8')
+              res.statusCode = 404
+              res.setHeader('Content-Type', 'text/html; charset=utf-8')
+              res.setHeader('Cache-Control', 'no-store')
+              res.end(req.method === 'HEAD' ? undefined : notFoundHtml)
+              return
+            } catch {
+              return next()
+            }
+          }
           next(err)
         }
       })
